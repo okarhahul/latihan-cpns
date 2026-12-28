@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { api } from '../api.js';
+import TargetSelectorFields from './TargetSelectorFields.jsx';
 
 export default function DashboardView({ onStartExam, onOpenResult, onResumeExam, onProfileUpdated }) {
   const [data, setData] = useState(null);
@@ -503,24 +504,12 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
                   required
                 />
               </div>
-              <div className="field">
-                <label>Target Instansi</label>
-                <input
-                  className="input"
-                  value={formAgency}
-                  onChange={(e) => setFormAgency(e.target.value)}
-                  placeholder="Contoh: Kemenkum / BPS / MA / Pemda"
-                />
-              </div>
-              <div className="field">
-                <label>Target Formasi Jabatan</label>
-                <input
-                  className="input"
-                  value={formFormation}
-                  onChange={(e) => setFormFormation(e.target.value)}
-                  placeholder="Contoh: Analis Kebijakan / Pranata Komputer"
-                />
-              </div>
+              <TargetSelectorFields
+                agency={formAgency}
+                formation={formFormation}
+                onChangeAgency={setFormAgency}
+                onChangeFormation={setFormFormation}
+              />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle2, Layers, ShieldCheck, Timer } from 'lucide-react';
 import { api } from '../api.js';
+import TargetSelectorFields from './TargetSelectorFields.jsx';
 
 export default function AuthView({ onAuthenticated }) {
   const [tab, setTab] = useState('login');
@@ -179,26 +180,13 @@ export default function AuthView({ onAuthenticated }) {
             </div>
 
             {tab === 'register' && (
-              <>
-                <div className="field">
-                  <label>Target Instansi (Opsional)</label>
-                  <input
-                    className="input"
-                    value={targetAgency}
-                    onChange={(e) => setTargetAgency(e.target.value)}
-                    placeholder="Contoh: Kemenkum / BPS / MA / Pemda"
-                  />
-                </div>
-                <div className="field">
-                  <label>Target Formasi Jabatan (Opsional)</label>
-                  <input
-                    className="input"
-                    value={targetFormation}
-                    onChange={(e) => setTargetFormation(e.target.value)}
-                    placeholder="Contoh: Analis Kebijakan / Pranata Komputer"
-                  />
-                </div>
-              </>
+              <TargetSelectorFields
+                agency={targetAgency}
+                formation={targetFormation}
+                onChangeAgency={setTargetAgency}
+                onChangeFormation={setTargetFormation}
+                optionalLabel
+              />
             )}
 
             <button
