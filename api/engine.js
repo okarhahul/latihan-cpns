@@ -1,6 +1,7 @@
 import { SKD_QUESTIONS } from '../server/seed-skd.js';
 import { SKD_EXTRA_QUESTIONS } from '../server/seed-skd-extra.js';
 import { SKD_FIGURAL_AND_TKP_QUESTIONS } from '../server/seed-skd-figural-tkp.js';
+import { TIU_2026_QUESTIONS } from '../server/seed-tiu-2026.js';
 import { SKB_QUESTIONS } from '../server/seed-skb.js';
 import { SKB_EXTRA_QUESTIONS } from '../server/seed-skb-extra.js';
 import { SKB_HUKUM_QUESTIONS } from '../server/seed-skb-hukum.js';
@@ -8,6 +9,7 @@ import { SKB_KEUANGAN_QUESTIONS } from '../server/seed-skb-keuangan.js';
 import { SKB_KESEHATAN_QUESTIONS } from '../server/seed-skb-kesehatan.js';
 import { SKB_PENDIDIKAN_QUESTIONS } from '../server/seed-skb-pendidikan.js';
 import { SKB_LAPANGAN_QUESTIONS } from '../server/seed-skb-lapangan.js';
+import { SKB_CASE_STUDY_QUESTIONS } from '../server/seed-skb-cases.js';
 import {
   CATEGORY_LABELS,
   SKB_CLUSTERS,
@@ -19,6 +21,7 @@ const ALL_BANK = [
   ...SKD_QUESTIONS,
   ...SKD_EXTRA_QUESTIONS,
   ...SKD_FIGURAL_AND_TKP_QUESTIONS,
+  ...TIU_2026_QUESTIONS,
   ...SKB_QUESTIONS,
   ...SKB_EXTRA_QUESTIONS,
   ...SKB_HUKUM_QUESTIONS,
@@ -26,6 +29,7 @@ const ALL_BANK = [
   ...SKB_KESEHATAN_QUESTIONS,
   ...SKB_PENDIDIKAN_QUESTIONS,
   ...SKB_LAPANGAN_QUESTIONS,
+  ...SKB_CASE_STUDY_QUESTIONS,
 ].map((q, idx) => ({
   ...q,
   id: idx + 1,

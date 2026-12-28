@@ -95,7 +95,7 @@ export default function DashboardView({
     return (
       <div className="container">
         <div className="card" style={{ textAlign: 'center', padding: 48, color: 'var(--slate-500)' }}>
-          Memuat halaman tryout CPNS...
+          Memuat dashboard CPNS...
         </div>
       </div>
     );
@@ -258,13 +258,13 @@ export default function DashboardView({
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <span className="badge badge-blue">Wajib Semua Formasi · SKD</span>
-              <span className="badge badge-slate">Format CAT BKN</span>
+              <span className="badge badge-slate">KepmenPAN-RB 674/2026</span>
             </div>
             <h3>Simulasi CAT BKN — SKD (TWK · TIU · TKP)</h3>
             <p>
-              Seragam untuk seluruh pelamar CPNS instansi pusat maupun daerah. Dilengkapi soal
-              penalaran TWK, TIU (termasuk Figural visual), bobot TKP 1–5 asli, serta cek{' '}
-              <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
+              Seragam untuk seluruh pelamar CPNS instansi pusat maupun daerah. Sudah diperbarui
+              mengikuti kisi-kisi 2026 (Penalaran Induktif, Figural Matriks 3×3, Kecukupan Data),
+              bobot TKP 1–5 asli, serta cek <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
             </p>
           </div>
           <div className="mode-actions">

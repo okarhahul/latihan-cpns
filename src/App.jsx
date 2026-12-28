@@ -85,7 +85,7 @@ export default function App() {
                 className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`}
                 onClick={() => setView('dashboard')}
               >
-                <LayoutDashboard size={15} /> <span className="nav-label-short">Tryout</span>
+                <LayoutDashboard size={15} /> <span className="nav-label-short">Dashboard</span>
               </button>
               <button
                 type="button"

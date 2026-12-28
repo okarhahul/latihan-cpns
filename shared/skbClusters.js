@@ -155,11 +155,13 @@ export const SKD_SUBTOPIC_GROUPS = [
   { id: 'TWK_NASIONALISME', category: 'TWK', group: 'TWK', label: 'TWK — Nasionalisme & Sejarah', match: /nasionalisme|sejarah|bpupki|wawasan nusantara/i },
   { id: 'TWK_PILAR_NEGARA', category: 'TWK', group: 'TWK', label: 'TWK — Pilar Negara (Pancasila, UUD, NKRI, Bhinneka)', match: /pilar|uud|pancasila|bhinneka|nkri|hierarki|ham|politik luar negeri/i },
   { id: 'TWK_BAHASA', category: 'TWK', group: 'TWK', label: 'TWK — Bahasa Indonesia (EYD V & Penalaran)', match: /bahasa indonesia/i },
-  // TIU (4) — Check TIU_FIGURAL first so "TIU Figural - Analogi Gambar" matches Figural, not Verbal!
-  { id: 'TIU_FIGURAL', category: 'TIU', group: 'TIU', label: 'TIU Figural — Visual & Pola Gambar (SVG)', match: /figural/i },
+  // TIU (6) — Order matters: TIU_FIGURAL before TIU_VERBAL, TIU_KECUKUPAN before TIU_NUMERIK!
+  { id: 'TIU_FIGURAL', category: 'TIU', group: 'TIU', label: 'TIU Figural — Matriks 3×3, Serial & Analogi (SVG)', match: /figural/i },
+  { id: 'TIU_INDUKTIF', category: 'TIU', group: 'TIU', label: 'TIU Verbal — Penalaran Induktif (Kisi-kisi 2026)', match: /induktif/i },
   { id: 'TIU_VERBAL', category: 'TIU', group: 'TIU', label: 'TIU Verbal — Silogisme & Analogi', match: /silogisme|analogi/i },
   { id: 'TIU_ANALITIS', category: 'TIU', group: 'TIU', label: 'TIU Verbal — Penalaran Analitis', match: /analitis/i },
-  { id: 'TIU_NUMERIK', category: 'TIU', group: 'TIU', label: 'TIU Numerik — Deret, Hitung & Cerita', match: /deret|perbandingan|kecepatan|aritmetika|pecahan|statistika|pekerjaan|aljabar|peluang|kombinatorika|skala|persentase/i },
+  { id: 'TIU_KECUKUPAN', category: 'TIU', group: 'TIU', label: 'TIU Numerik — Kecukupan Data & Perbandingan 3 Data', match: /kecukupan data|perbandingan kuantitatif 3 data/i },
+  { id: 'TIU_NUMERIK', category: 'TIU', group: 'TIU', label: 'TIU Numerik — Deret, Hitung & Soal Cerita', match: /deret|perbandingan|kecepatan|aritmetika|pecahan|statistika|pekerjaan|aljabar|peluang|kombinatorika|skala|persentase/i },
   // TKP (6)
   { id: 'TKP_PELAYANAN', category: 'TKP', group: 'TKP', label: 'TKP — Pelayanan Publik', match: /pelayanan publik/i },
   { id: 'TKP_JEJARING', category: 'TKP', group: 'TKP', label: 'TKP — Jejaring Kerja', match: /jejaring kerja/i },

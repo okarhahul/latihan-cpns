@@ -111,9 +111,9 @@ export default function SubtopicView({ onStartExam }) {
           <BookOpen size={22} color="var(--blue)" /> Latihan Subtopik &amp; Error Log
         </h2>
         <p style={{ margin: 0, fontSize: 14, color: 'var(--slate-500)' }}>
-          Latihan fokus cepat per subtopik kisi-kisi resmi BKN—termasuk{' '}
-          <strong>TIU Figural bergambar (SVG)</strong> dan SKB sesuai formasimu (
-          <strong>{userCluster.shortName}</strong>).
+          Latihan fokus cepat per subtopik kisi-kisi resmi <strong>KepmenPAN-RB 674/2026</strong>—termasuk{' '}
+          <strong>Penalaran Induktif, Figural Matriks 3×3 (SVG), Kecukupan Data</strong>, dan SKB
+          sesuai formasimu (<strong>{userCluster.shortName}</strong>).
         </p>
       </div>
 
@@ -166,7 +166,7 @@ export default function SubtopicView({ onStartExam }) {
             className="input"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari subtopik (mis: Figural, Silogisme, Integritas, Pelayanan Publik, Jaringan...)"
+            placeholder="Cari subtopik (mis: Induktif, Matriks, Kecukupan Data, Figural, Integritas, Jaringan...)"
           />
         </div>
 
@@ -201,6 +201,7 @@ export default function SubtopicView({ onStartExam }) {
             {filteredSkd.map((item) => {
               const sessionCount = Math.min(10, item.count);
               const isFigural = item.id === 'TIU_FIGURAL';
+              const isNew2026 = item.id === 'TIU_INDUKTIF' || item.id === 'TIU_KECUKUPAN';
               return (
                 <div className="drill-card" key={item.id}>
                   <div>
@@ -214,8 +215,16 @@ export default function SubtopicView({ onStartExam }) {
                         flexWrap: 'wrap',
                       }}
                     >
-                      <span className={`badge ${isFigural ? 'badge-amber' : 'badge-blue'}`}>
-                        {isFigural ? 'TIU · Visual SVG' : item.group}
+                      <span
+                        className={`badge ${
+                          isFigural ? 'badge-amber' : isNew2026 ? 'badge-emerald' : 'badge-blue'
+                        }`}
+                      >
+                        {isFigural
+                          ? 'TIU · Matriks & SVG'
+                          : isNew2026
+                            ? 'TIU · Kisi-kisi 2026'
+                            : item.group}
                       </span>
                       <span
                         style={{
