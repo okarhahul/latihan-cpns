@@ -1,3 +1,5 @@
+import { vercelApi } from './vercelApi.js';
+
 async function request(path, options = {}) {
   const res = await fetch(path, {
     credentials: 'include',
@@ -16,7 +18,7 @@ async function request(path, options = {}) {
   return data;
 }
 
-export const api = {
+const serverApi = {
   me: () => request('/api/auth/me'),
   login: (body) => request('/api/auth/login', { method: 'POST', body }),
   register: (body) => request('/api/auth/register', { method: 'POST', body }),
@@ -39,3 +41,7 @@ export const api = {
   importQuestions: (questions) =>
     request('/api/questions/import', { method: 'POST', body: { questions } }),
 };
+
+const isVercelMode = import.meta.env.VITE_DEPLOY_TARGET === 'vercel';
+
+export const api = isVercelMode ? vercelApi : serverApi;
