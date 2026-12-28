@@ -81,9 +81,9 @@ export default function AuthView({ onAuthenticated }) {
             <div className="hero-point">
               <Layers size={20} style={{ flexShrink: 0, color: '#34d399' }} />
               <div>
-                <strong>320+ Bank Soal HOTS &amp; Auto-Match 6 Rumpun SKB</strong> — Soal SKD
-                lengkap (TWK, TIU, TKP bobot 1–5) plus SKB yang otomatis menyesuaikan formasi
-                pilihanmu (TI, Hukum/Kebijakan, Keuangan/Statistik, Kesehatan, Dosen, dan Lapangan).
+                <strong>Bank Soal HOTS Terkurasi &amp; Auto-Match 6 Rumpun SKB</strong> — Soal SKD
+                lengkap (TWK, TIU termasuk Figural visual, TKP bobot 1–5) plus SKB yang otomatis
+                menyesuaikan formasi pilihanmu.
               </div>
             </div>
             <div className="hero-point">

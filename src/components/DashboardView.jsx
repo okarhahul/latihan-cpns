@@ -1,15 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
+  ArrowRight,
   Award,
   BookOpen,
-  CheckCircle2,
   Clock,
   Edit3,
-  History,
   Layers,
   Play,
-  RotateCcw,
   Target,
   TrendingUp,
 } from 'lucide-react';
@@ -23,7 +20,6 @@ import {
 
 export default function DashboardView({
   onStartExam,
-  onOpenResult,
   onResumeExam,
   onProfileUpdated,
   onNavigateSubtopics,
@@ -34,7 +30,6 @@ export default function DashboardView({
   const [starting, setStarting] = useState('');
   const [error, setError] = useState('');
   const [selectedClusterOverride, setSelectedClusterOverride] = useState(null);
-  const [showAllDrilling, setShowAllDrilling] = useState(false);
 
   // Edit target profile modal
   const [editingProfile, setEditingProfile] = useState(false);
@@ -86,7 +81,7 @@ export default function DashboardView({
         target_formation: formFormation,
       });
       setData((prev) => (prev ? { ...prev, user: res.user } : prev));
-      setSelectedClusterOverride(null); // reset override so it auto-matches new formation
+      setSelectedClusterOverride(null);
       if (onProfileUpdated) onProfileUpdated(res.user);
       setEditingProfile(false);
     } catch (err) {
@@ -100,7 +95,7 @@ export default function DashboardView({
     return (
       <div className="container">
         <div className="card" style={{ textAlign: 'center', padding: 48, color: 'var(--slate-500)' }}>
-          Memuat dashboard persiapan CPNS...
+          Memuat halaman tryout CPNS...
         </div>
       </div>
     );
@@ -109,16 +104,13 @@ export default function DashboardView({
   if (!data) {
     return (
       <div className="container">
-        <div className="alert alert-error">{error || 'Gagal memuat dashboard.'}</div>
+        <div className="alert alert-error">{error || 'Gagal memuat data.'}</div>
       </div>
     );
   }
 
-  const { user, summary, counts_by_category, category_mastery, in_progress, recent_attempts } = data;
-  const skdCats = counts_by_category.filter((c) => c.exam_type === 'SKD');
+  const { user, summary, counts_by_category, in_progress } = data;
   const skbCats = counts_by_category.filter((c) => c.exam_type === 'SKB');
-  const skdTotal = skdCats.reduce((a, b) => a + b.count, 0);
-  const skbAllTotal = skbCats.reduce((a, b) => a + b.count, 0);
 
   const detectedClusterId = detectSkbCluster(user.target_formation, user.target_agency);
   const activeClusterId = selectedClusterOverride || detectedClusterId;
@@ -131,12 +123,9 @@ export default function DashboardView({
     activeCluster.categories.length >= 4 ? 36 : 20
   );
 
-  const visibleDrillingCats = showAllDrilling
-    ? counts_by_category
-    : [...skdCats, ...activeSkbCats];
-
   return (
     <div className="container">
+      {/* Clean Hero Banner without exposing internal question bank size */}
       <div className="hero-banner">
         <div className="hero-banner-main">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -169,19 +158,8 @@ export default function DashboardView({
           <h2>Selamat datang, {user.name}!</h2>
           <p>
             Passing Grade resmi SKD BKN: <strong>TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166</strong>. Modul
-            SKB kamu otomatis disesuaikan ke <strong>{activeCluster.name}</strong>.
+            SKB otomatis menyesuaikan ke <strong>{activeCluster.name}</strong>.
           </p>
-        </div>
-        <div className="hero-bank-stat">
-          <div>
-            <div style={{ fontSize: 12, color: '#bfdbfe' }}>Total Bank Soal Aktif</div>
-            <div style={{ fontSize: 12, color: '#dbeafe' }}>
-              {skdTotal} SKD · {skbAllTotal} SKB (6 Rumpun)
-            </div>
-          </div>
-          <div className="mono" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>
-            {summary.total_questions}
-          </div>
         </div>
       </div>
 
@@ -222,10 +200,10 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* 4 KPI Summary Cards */}
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Skor SKD Terbaik (Skala BKN)</div>
+          <div className="kpi-label">Skor SKD Terbaik</div>
           <div className="kpi-value mono">
             {summary.best_skd_projected !== null ? `${summary.best_skd_projected}` : '—'}
             <span style={{ fontSize: 14, color: 'var(--slate-500)', fontWeight: 600 }}> /550</span>
@@ -251,7 +229,11 @@ export default function DashboardView({
           <div className="kpi-sub">{summary.skd_passed_count}× lulus Passing Grade SKD</div>
         </div>
 
-        <div className="kpi-card">
+        <div
+          className="kpi-card"
+          style={summary.error_bank_count > 0 ? { cursor: 'pointer', borderColor: '#fde68a' } : undefined}
+          onClick={() => summary.error_bank_count > 0 && onNavigateSubtopics && onNavigateSubtopics()}
+        >
           <div className="kpi-label">Error Log (Perlu Review)</div>
           <div
             className="kpi-value mono"
@@ -259,26 +241,30 @@ export default function DashboardView({
           >
             {summary.error_bank_count}
           </div>
-          <div className="kpi-sub">Soal belum poin penuh (skor &lt; 5)</div>
+          <div className="kpi-sub">
+            {summary.error_bank_count > 0
+              ? 'Klik untuk review di tab Latihan →'
+              : 'Belum ada soal yang perlu diulang'}
+          </div>
         </div>
       </div>
 
       {/* Main CAT Modes */}
       <h3 className="section-title">
-        <Award size={18} color="var(--blue)" /> Pilih Mode Simulasi CAT BKN
+        <Award size={18} color="var(--blue)" /> Simulasi Tryout CAT BKN
       </h3>
       <div className="mode-grid">
         <div className="mode-card featured">
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <span className="badge badge-blue">Wajib Semua Formasi · SKD</span>
-              <span className="badge badge-slate">{skdTotal} Soal Tersedia</span>
+              <span className="badge badge-slate">Format CAT BKN</span>
             </div>
             <h3>Simulasi CAT BKN — SKD (TWK · TIU · TKP)</h3>
             <p>
-              Seragam untuk seluruh pelamar CPNS instansi pusat maupun daerah. Soal ditarik acak
-              dari <strong>{skdTotal} bank soal SKD</strong> (prioritas soal baru), bobot TKP 1–5
-              asli, dan evaluasi <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
+              Seragam untuk seluruh pelamar CPNS instansi pusat maupun daerah. Dilengkapi soal
+              penalaran TWK, TIU (termasuk Figural visual), bobot TKP 1–5 asli, serta cek{' '}
+              <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
             </p>
           </div>
           <div className="mode-actions">
@@ -290,7 +276,7 @@ export default function DashboardView({
               disabled={Boolean(starting)}
             >
               <Play size={16} />
-              {starting === 'CAT_SKD:standard' ? 'Mengacak Soal...' : 'Tryout Acak (45 Soal)'}
+              {starting === 'CAT_SKD:standard' ? 'Menyiapkan...' : 'Tryout Cepat (45 Soal · 41 Mnt)'}
             </button>
             <button
               type="button"
@@ -309,7 +295,7 @@ export default function DashboardView({
               <span className="badge badge-emerald">
                 {selectedClusterOverride ? 'Pilihan Rumpun · SKB' : 'Sesuai Formasimu · SKB'}
               </span>
-              <span className="badge badge-slate">{activeSkbTotal} Soal Tersedia</span>
+              <span className="badge badge-slate">Auto-Match</span>
             </div>
             <h3>Simulasi CAT — SKB {activeCluster.shortName}</h3>
             <p>{activeCluster.description}</p>
@@ -353,7 +339,7 @@ export default function DashboardView({
             >
               <Layers size={16} />
               {starting === `${activeClusterId}:standard`
-                ? 'Mengacak Soal...'
+                ? 'Menyiapkan...'
                 : `Tryout Acak (${standardSkbCount} Soal)`}
             </button>
             {activeSkbTotal > standardSkbCount && (
@@ -363,222 +349,69 @@ export default function DashboardView({
                 onClick={() => handleStart('CAT_SKB', { cluster: activeClusterId, size: 'full' })}
                 disabled={Boolean(starting)}
               >
-                {starting === `${activeClusterId}:full` ? 'Memuat...' : `Full (${activeSkbTotal} Soal)`}
+                {starting === `${activeClusterId}:full` ? 'Memuat...' : `Paket Lengkap (${activeSkbTotal} Soal)`}
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* Drilling per Kategori & Error Review */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 12,
-          flexWrap: 'wrap',
-          gap: 10,
-        }}
-      >
-        <h3 className="section-title" style={{ margin: 0 }}>
-          <BookOpen size={18} color="var(--navy)" /> Mode Drilling Per Kategori
-        </h3>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {onNavigateSubtopics && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={onNavigateSubtopics}
-            >
-              Buka Katalog Subtopik &amp; TIU Figural →
-            </button>
-          )}
+      {/* 2 Clean Shortcuts to Latihan & Progres (No Duplicated Grids/Tables!) */}
+      <div className="mode-grid" style={{ marginBottom: 0 }}>
+        <div
+          className="card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15, marginBottom: 4 }}>
+              <BookOpen size={17} color="var(--blue)" /> Latihan Mikro Per Subtopik &amp; Error Log
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--slate-500)', lineHeight: 1.5 }}>
+              Latihan cepat 5–15 menit untuk subtopik spesifik (TIU Figural, Silogisme, Integritas,
+              SKB) serta ulangi khusus soal yang salah.
+            </div>
+          </div>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => setShowAllDrilling((v) => !v)}
+            onClick={onNavigateSubtopics}
           >
-            {showAllDrilling
-              ? 'Tampilkan Rumpun Saya Saja'
-              : `Lihat Semua Rumpun (${counts_by_category.length})`}
+            Buka Latihan <ArrowRight size={14} />
           </button>
-          {summary.error_bank_count > 0 && (
-            <button
-              type="button"
-              className="btn btn-amber btn-sm"
-              onClick={() => handleStart('ERROR_REVIEW')}
-              disabled={Boolean(starting)}
-            >
-              <RotateCcw size={14} /> Latih Ulang {summary.error_bank_count} Error Log
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="drilling-grid">
-        {visibleDrillingCats.map((cat) => (
-          <div className="drill-card" key={cat.category}>
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 6,
-                }}
-              >
-                <span className={`badge ${cat.exam_type === 'SKD' ? 'badge-blue' : 'badge-emerald'}`}>
-                  {cat.exam_type === 'SKD' ? 'SKD Umum' : 'SKB'}
-                </span>
-                <span style={{ fontSize: 12, color: 'var(--slate-500)', fontWeight: 600 }}>
-                  {cat.count} soal
-                </span>
-              </div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{cat.label}</div>
-            </div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => handleStart('DRILLING', { category: cat.category, size: 'standard' })}
-              disabled={Boolean(starting)}
-            >
-              <Play size={13} />{' '}
-              {starting === `${cat.category}:standard`
-                ? 'Mengacak...'
-                : `Drilling ${Math.min(15, cat.count)} Soal`}
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* Mastery & Recent History */}
-      <div className="two-col">
-        <div className="card">
-          <h3 className="section-title">
-            <TrendingUp size={18} color="var(--emerald)" /> Penguasaan Per Kategori
-          </h3>
-          {category_mastery.length === 0 ? (
-            <p style={{ fontSize: 13.5, color: 'var(--slate-500)', margin: 0 }}>
-              Kerjakan minimal 1 sesi simulasi atau drilling untuk melihat analisis akurasi per
-              kategori di sini.
-            </p>
-          ) : (
-            category_mastery.map((m) => (
-              <div className="progress-row" key={m.category}>
-                <div className="progress-head">
-                  <span>{m.label}</span>
-                  <span className="mono">{m.accuracy}%</span>
-                </div>
-                <div className="progress-track">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${m.accuracy}%`,
-                      background:
-                        m.accuracy >= 80
-                          ? 'var(--emerald)'
-                          : m.accuracy >= 60
-                          ? 'var(--blue)'
-                          : 'var(--amber)',
-                    }}
-                  />
-                </div>
-              </div>
-            ))
-          )}
         </div>
 
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 }}>
-            <h3 className="section-title" style={{ margin: 0 }}>
-              <History size={18} color="var(--blue)" /> Riwayat Tryout Terakhir
-            </h3>
-            {onNavigateProgress && (
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={onNavigateProgress}
-              >
-                Grafik Progres →
-              </button>
-            )}
-          </div>
-          {recent_attempts.length === 0 ? (
-            <p style={{ fontSize: 13.5, color: 'var(--slate-500)', margin: 0 }}>
-              Belum ada riwayat ujian. Klik <strong>Tryout Acak SKD</strong> atau{' '}
-              <strong>SKB {activeCluster.shortName}</strong> di atas untuk mengukur skor awalmu!
-            </p>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Ujian</th>
-                    <th>Skor</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recent_attempts.map((a) => (
-                    <tr key={a.id}>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{a.title}</div>
-                        <div style={{ fontSize: 11.5, color: 'var(--slate-500)' }}>
-                          {new Date(a.started_at).toLocaleString('id-ID', {
-                            day: '2-digit',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </div>
-                      </td>
-                      <td className="mono nowrap" style={{ fontWeight: 700 }}>
-                        {a.status === 'IN_PROGRESS'
-                          ? 'Berjalan'
-                          : a.mode === 'CAT_SKD'
-                          ? `${a.projected_bkn_score}/550`
-                          : `${a.total_score}/${a.max_score}`}
-                      </td>
-                      <td className="nowrap">
-                        {a.status === 'IN_PROGRESS' ? (
-                          <span className="badge badge-amber">Aktif</span>
-                        ) : a.passed_pg ? (
-                          <span className="badge badge-emerald">
-                            <CheckCircle2 size={12} /> Lulus
-                          </span>
-                        ) : (
-                          <span className="badge badge-red">
-                            <AlertTriangle size={12} /> Belum PG
-                          </span>
-                        )}
-                      </td>
-                      <td className="nowrap" style={{ textAlign: 'right' }}>
-                        {a.status === 'IN_PROGRESS' ? (
-                          <button
-                            type="button"
-                            className="btn btn-amber btn-sm"
-                            onClick={() => onResumeExam(a.id)}
-                          >
-                            Lanjut
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            onClick={() => onOpenResult(a.id)}
-                          >
-                            Pembahasan
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div
+          className="card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15, marginBottom: 4 }}>
+              <TrendingUp size={17} color="var(--emerald)" /> Grafik Progres &amp; Riwayat Tryout
             </div>
-          )}
+            <div style={{ fontSize: 13, color: 'var(--slate-500)', lineHeight: 1.5 }}>
+              Pantau tren kenaikan skor SKD pribadimu, temukan materi terlemah, dan buka kembali
+              pembahasan seluruh ujian sebelumnya.
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={onNavigateProgress}
+          >
+            Lihat Progres <ArrowRight size={14} />
+          </button>
         </div>
       </div>
 

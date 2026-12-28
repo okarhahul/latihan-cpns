@@ -85,14 +85,14 @@ export default function App() {
                 className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`}
                 onClick={() => setView('dashboard')}
               >
-                <LayoutDashboard size={15} /> <span className="nav-label-short">Dashboard</span>
+                <LayoutDashboard size={15} /> <span className="nav-label-short">Tryout</span>
               </button>
               <button
                 type="button"
                 className={`nav-btn ${view === 'subtopics' ? 'active' : ''}`}
                 onClick={() => setView('subtopics')}
               >
-                <Layers size={15} /> <span className="nav-label-short">Subtopik</span>
+                <Layers size={15} /> <span className="nav-label-short">Latihan</span>
               </button>
               <button
                 type="button"

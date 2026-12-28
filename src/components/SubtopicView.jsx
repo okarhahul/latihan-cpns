@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Clock, Layers, Play, Search, Sparkles } from 'lucide-react';
+import { BookOpen, Clock, Layers, Play, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { api } from '../api.js';
 import { SKB_CLUSTERS, detectSkbCluster } from '../../shared/skbClusters.js';
 
@@ -45,6 +45,19 @@ export default function SubtopicView({ onStartExam }) {
     }
   }
 
+  async function launchErrorReview() {
+    setError('');
+    setStarting('ERROR_REVIEW');
+    try {
+      const res = await api.startExam({ mode: 'ERROR_REVIEW' });
+      onStartExam(res.attempt_id);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setStarting('');
+    }
+  }
+
   if (loading) {
     return (
       <div className="container">
@@ -63,7 +76,7 @@ export default function SubtopicView({ onStartExam }) {
     );
   }
 
-  const { user, subtopic_groups = [], counts_by_category = [] } = data;
+  const { user, summary, subtopic_groups = [], counts_by_category = [] } = data;
   const userClusterId = detectSkbCluster(user.target_formation, user.target_agency);
   const userCluster = SKB_CLUSTERS[userClusterId] || SKB_CLUSTERS.HUKUM_KEBIJAKAN;
 
@@ -95,16 +108,55 @@ export default function SubtopicView({ onStartExam }) {
     <div className="container">
       <div style={{ marginBottom: 18 }}>
         <h2 style={{ margin: '0 0 6px', fontSize: 22, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BookOpen size={22} color="var(--blue)" /> Latihan Mikro Per Subtopik
+          <BookOpen size={22} color="var(--blue)" /> Latihan Subtopik &amp; Error Log
         </h2>
         <p style={{ margin: 0, fontSize: 14, color: 'var(--slate-500)' }}>
-          Latihan fokus cepat (~5–15 menit) berdasarkan subtopik kisi-kisi resmi BKN, termasuk{' '}
-          <strong>TIU Figural bergambar (SVG)</strong> dan modul SKB sesuai formasimu (
+          Latihan fokus cepat per subtopik kisi-kisi resmi BKN—termasuk{' '}
+          <strong>TIU Figural bergambar (SVG)</strong> dan SKB sesuai formasimu (
           <strong>{userCluster.shortName}</strong>).
         </p>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
+
+      {/* Error Log Home Banner */}
+      {summary.error_bank_count > 0 && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 18,
+            borderColor: '#fcd34d',
+            background: '#fffbeb',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <RotateCcw size={22} color="#d97706" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+                Error Log: {summary.error_bank_count} soal belum poin penuh
+              </div>
+              <div style={{ fontSize: 13, color: '#92400e' }}>
+                Kerjakan ulang khusus soal yang pernah salah/poin &lt; 5. Begitu dijawab sempurna,
+                soal otomatis keluar dari daftar ini.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-amber"
+            onClick={launchErrorReview}
+            disabled={Boolean(starting)}
+          >
+            <RotateCcw size={15} />{' '}
+            {starting === 'ERROR_REVIEW' ? 'Menyiapkan...' : 'Latih Ulang Error Log'}
+          </button>
+        </div>
+      )}
 
       {/* Search & Quick Filter Pills */}
       <div className="card" style={{ marginBottom: 18 }}>
@@ -121,11 +173,11 @@ export default function SubtopicView({ onStartExam }) {
         <div className="pill-bar" style={{ marginBottom: 0 }}>
           {[
             ['ALL', 'Rekomendasi (SKD + SKB Saya)'],
-            ['TWK', 'TWK (5 Subtopik)'],
-            ['TIU', 'TIU & Figural (4 Subtopik)'],
-            ['TKP', 'TKP (6 Subtopik)'],
+            ['TWK', 'TWK'],
+            ['TIU', 'TIU & Figural'],
+            ['TKP', 'TKP'],
             ['SKB_MY', `SKB: ${userCluster.shortName}`],
-            ['SKB_ALL', 'Semua SKB (6 Rumpun)'],
+            ['SKB_ALL', 'Semua SKB'],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -174,7 +226,7 @@ export default function SubtopicView({ onStartExam }) {
                           gap: 4,
                         }}
                       >
-                        <Clock size={12} /> {Math.max(5, sessionCount)} mnt · {item.count} soal
+                        <Clock size={12} /> {sessionCount} soal · {Math.max(5, sessionCount)} mnt
                       </span>
                     </div>
                     <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{item.label}</div>
@@ -186,7 +238,7 @@ export default function SubtopicView({ onStartExam }) {
                     disabled={Boolean(starting)}
                   >
                     <Play size={13} />{' '}
-                    {starting === item.id ? 'Menyiapkan...' : `Mulai (${sessionCount} Soal)`}
+                    {starting === item.id ? 'Menyiapkan...' : 'Mulai Latihan'}
                   </button>
                 </div>
               );
@@ -229,7 +281,7 @@ export default function SubtopicView({ onStartExam }) {
                           gap: 4,
                         }}
                       >
-                        <Clock size={12} /> {Math.max(10, sessionCount)} mnt · {cat.count} soal
+                        <Clock size={12} /> {sessionCount} soal · {Math.max(10, sessionCount)} mnt
                       </span>
                     </div>
                     <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{cat.label}</div>
@@ -241,7 +293,7 @@ export default function SubtopicView({ onStartExam }) {
                     disabled={Boolean(starting)}
                   >
                     <Play size={13} />{' '}
-                    {starting === cat.category ? 'Menyiapkan...' : `Mulai (${sessionCount} Soal)`}
+                    {starting === cat.category ? 'Menyiapkan...' : 'Mulai Latihan'}
                   </button>
                 </div>
               );
