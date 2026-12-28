@@ -101,17 +101,17 @@ export default function TargetSelectorFields({
           onChange={handleAgencySelect}
         >
           <option value="">-- Pilih Instansi CPNS 2026 (23 Instansi) --</option>
-          <optgroup label="Kementerian (14 Instansi)">
+          <optgroup label="Kementerian">
             {kementerianList.map((item) => (
               <option key={item.name} value={item.name}>
-                {item.name} ({item.slots.toLocaleString('id-ID')} slot)
+                {item.name}
               </option>
             ))}
           </optgroup>
-          <optgroup label="Lembaga & Badan (9 Instansi)">
+          <optgroup label="Lembaga & Badan">
             {lembagaList.map((item) => (
               <option key={item.name} value={item.name}>
-                {item.name} ({item.slots.toLocaleString('id-ID')} slot)
+                {item.name}
               </option>
             ))}
           </optgroup>
@@ -126,23 +126,6 @@ export default function TargetSelectorFields({
             onChange={(e) => onChangeAgency(e.target.value)}
             placeholder="Ketik nama instansi / pemda targetmu..."
           />
-        )}
-
-        {matchedAgency && !customAgencyMode && (
-          <div
-            style={{
-              marginTop: 7,
-              fontSize: 12,
-              color: 'var(--blue)',
-              background: 'var(--blue-soft)',
-              padding: '6px 10px',
-              borderRadius: 8,
-              fontWeight: 600,
-            }}
-          >
-            CPNS 2026: {matchedAgency.slots.toLocaleString('id-ID')} slot · Est. rasio{' '}
-            {matchedAgency.ratio}
-          </div>
         )}
       </div>
 
