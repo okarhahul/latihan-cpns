@@ -2,6 +2,7 @@ import { db } from './db.js';
 import { hashPassword } from './auth.js';
 import { SKD_QUESTIONS } from './seed-skd.js';
 import { SKD_EXTRA_QUESTIONS } from './seed-skd-extra.js';
+import { SKD_FIGURAL_AND_TKP_QUESTIONS } from './seed-skd-figural-tkp.js';
 import { SKB_QUESTIONS } from './seed-skb.js';
 import { SKB_EXTRA_QUESTIONS } from './seed-skb-extra.js';
 import { SKB_HUKUM_QUESTIONS } from './seed-skb-hukum.js';
@@ -14,6 +15,7 @@ export function seedDatabase() {
   const allQuestions = [
     ...SKD_QUESTIONS,
     ...SKD_EXTRA_QUESTIONS,
+    ...SKD_FIGURAL_AND_TKP_QUESTIONS,
     ...SKB_QUESTIONS,
     ...SKB_EXTRA_QUESTIONS,
     ...SKB_HUKUM_QUESTIONS,
@@ -24,9 +26,9 @@ export function seedDatabase() {
   ];
   const insertStmt = db.prepare(`
     INSERT OR IGNORE INTO questions (
-      code, exam_type, category, subtopic, question_text,
+      code, exam_type, category, subtopic, question_text, visual_svg,
       options_json, correct_key, explanation, difficulty
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   let inserted = 0;
@@ -37,6 +39,7 @@ export function seedDatabase() {
       q.category,
       q.subtopic,
       q.question_text,
+      q.visual_svg || null,
       JSON.stringify(q.options),
       q.correct_key,
       q.explanation,

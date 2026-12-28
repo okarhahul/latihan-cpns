@@ -15,7 +15,13 @@ import {
   verifyPassword,
 } from './auth.js';
 import { seedDatabase } from './seed.js';
-import { CATEGORY_LABELS, SKB_CLUSTERS, detectSkbCluster } from '../shared/skbClusters.js';
+import {
+  CATEGORY_LABELS,
+  SKB_CLUSTERS,
+  SKD_SUBTOPIC_GROUPS,
+  detectSkbCluster,
+  matchSubtopicGroup,
+} from '../shared/skbClusters.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,7 +47,7 @@ function hydrateQuestionsByIds(ids, includeAnswers = false) {
   const placeholders = ids.map(() => '?').join(',');
   const rows = db
     .prepare(
-      `SELECT id, code, exam_type, category, subtopic, question_text, options_json, correct_key, explanation, difficulty
+      `SELECT id, code, exam_type, category, subtopic, question_text, visual_svg, options_json, correct_key, explanation, difficulty
        FROM questions WHERE id IN (${placeholders})`
     )
     .all(...ids);
@@ -61,9 +67,14 @@ function hydrateQuestionsByIds(ids, includeAnswers = false) {
         subtopic: q.subtopic,
         difficulty: q.difficulty,
         question_text: q.question_text,
+        visual_svg: q.visual_svg || null,
         options: includeAnswers
           ? parsedOptions
-          : parsedOptions.map(({ key, text }) => ({ key, text })),
+          : parsedOptions.map(({ key, text, svg }) => ({
+              key,
+              text,
+              ...(svg ? { svg } : {}),
+            })),
         ...(includeAnswers
           ? {
               correct_key: q.correct_key,
@@ -362,6 +373,22 @@ app.get('/api/dashboard', requireAuth, (req, res) => {
     accuracy: c.max_score ? Math.round((c.score / c.max_score) * 100) : 0,
   }));
 
+  // Subtopic granular counts for Latihan Subtopik page
+  const allMeta = db.prepare('SELECT id, exam_type, category, subtopic FROM questions').all();
+  const subCountMap = {};
+  for (const row of allMeta) {
+    const gId = matchSubtopicGroup(row);
+    subCountMap[gId] = (subCountMap[gId] || 0) + 1;
+  }
+  const subtopicGroups = SKD_SUBTOPIC_GROUPS.map((g) => ({
+    id: g.id,
+    exam_type: 'SKD',
+    category: g.category,
+    group: g.group,
+    label: g.label,
+    count: subCountMap[g.id] || 0,
+  })).filter((g) => g.count > 0);
+
   // Count wrong/sub-optimal question IDs for Error Review
   const wrongIds = getWrongQuestionIdsForUser(userId);
 
@@ -376,9 +403,10 @@ app.get('/api/dashboard', requireAuth, (req, res) => {
       total_questions: countsByCategory.reduce((acc, c) => acc + c.count, 0),
     },
     counts_by_category: countsByCategory,
+    subtopic_groups: subtopicGroups,
     category_mastery: categoryMastery,
     in_progress: inProgress,
-    recent_attempts: attempts.slice(0, 12),
+    recent_attempts: attempts.slice(0, 30),
   });
 });
 
@@ -446,7 +474,7 @@ function pickSmartQuestions(category, limit, seenSet) {
 
 // ==================== EXAMS ====================
 app.post('/api/exams/start', requireAuth, (req, res) => {
-  const { mode = 'CAT_SKD', category, cluster, size = 'standard' } = req.body || {};
+  const { mode = 'CAT_SKD', category, cluster, subtopic_group, size = 'standard' } = req.body || {};
   const userId = req.user.id;
   const seenSet = getRecentSeenQuestionIds(userId);
   const isFull = size === 'full';
@@ -457,14 +485,14 @@ app.post('/api/exams/start', requireAuth, (req, res) => {
   let categoryFilter = null;
 
   if (mode === 'CAT_SKD') {
-    const twkLimit = isFull ? 35 : 15;
+    // Resmi CAT BKN Full: 30 TWK + 35 TIU + 45 TKP = 110 Soal (100 Menit)
+    const twkLimit = isFull ? 30 : 15;
     const tiuLimit = isFull ? 35 : 15;
     const tkpLimit = isFull ? 45 : 15;
     const twk = pickSmartQuestions('TWK', twkLimit, seenSet);
     const tiu = pickSmartQuestions('TIU', tiuLimit, seenSet);
     const tkp = pickSmartQuestions('TKP', tkpLimit, seenSet);
     questionIds = [...twk, ...tiu, ...tkp];
-    // Proporsional terhadap aturan resmi CAT BKN: 100 menit untuk 110 soal (~55 detik/soal)
     durationSeconds =
       questionIds.length >= 100
         ? 100 * 60
@@ -472,6 +500,23 @@ app.post('/api/exams/start', requireAuth, (req, res) => {
     title = isFull
       ? `Simulasi CAT BKN Full — SKD (${questionIds.length} Soal)`
       : `Tryout Acak CAT BKN — SKD (${questionIds.length} Soal)`;
+  } else if (mode === 'DRILLING_SUBTOPIC') {
+    const groupMeta = SKD_SUBTOPIC_GROUPS.find((g) => g.id === subtopic_group);
+    if (!groupMeta) {
+      return res.status(400).json({ error: 'Pilih subtopik latihan yang valid.' });
+    }
+    categoryFilter = groupMeta.id;
+    const allInCat = db
+      .prepare('SELECT id, exam_type, category, subtopic FROM questions WHERE category = ?')
+      .all(groupMeta.category);
+    const matchedIds = allInCat
+      .filter((r) => matchSubtopicGroup(r) === groupMeta.id)
+      .map((r) => Number(r.id));
+    const unseen = shuffle(matchedIds.filter((id) => !seenSet.has(id)));
+    const seen = shuffle(matchedIds.filter((id) => seenSet.has(id)));
+    questionIds = [...unseen, ...seen].slice(0, 10);
+    durationSeconds = Math.max(5 * 60, questionIds.length * 60);
+    title = `Latihan ${groupMeta.label} (${questionIds.length} Soal)`;
   } else if (mode === 'CAT_SKB') {
     const resolvedClusterId =
       cluster && SKB_CLUSTERS[cluster]

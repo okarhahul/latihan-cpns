@@ -1016,6 +1016,98 @@ td {
   gap: 12px;
 }
 
+/* ==================== TIU FIGURAL SVG & SUBTOPIC UI ==================== */
+.figural-prompt {
+  background: #f8fafc;
+  border: 1px solid var(--slate-200);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: auto;
+}
+
+.options-grid-figural {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+
+.option-item.figural-option {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 10px;
+  gap: 8px;
+}
+
+.figural-opt-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.figural-opt-svg svg {
+  display: block;
+  width: 76px;
+  height: 76px;
+}
+
+.figural-opt-caption {
+  font-size: 12px;
+  color: var(--slate-500);
+  line-height: 1.35;
+}
+
+.figural-review-svg svg {
+  display: block;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.pill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pill-btn {
+  border: 1px solid var(--slate-300);
+  background: var(--white);
+  color: var(--slate-700);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pill-btn:hover {
+  border-color: #93c5fd;
+  background: var(--blue-soft);
+}
+
+.pill-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+}
+
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.nav-label-short {
+  display: inline;
+}
+
 /* ==================== TABLET BREAKPOINT (<= 1024px) ==================== */
 @media (max-width: 1024px) {
   .kpi-grid {
@@ -1110,8 +1202,16 @@ td {
   }
 
   .nav-btn {
-    padding: 7px 10px;
-    font-size: 12.5px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .nav-label-short {
+    display: none;
+  }
+
+  .options-grid-figural {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .user-pill {

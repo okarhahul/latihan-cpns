@@ -231,13 +231,20 @@ export const vercelApi = {
         total_questions: catalog.total_questions,
       },
       counts_by_category: catalog.counts_by_category,
+      subtopic_groups: catalog.subtopic_groups || [],
       category_mastery: categoryMastery,
       in_progress: inProgress,
-      recent_attempts: attempts.slice(0, 12),
+      recent_attempts: attempts.slice(0, 30),
     };
   },
 
-  async startExam({ mode = 'CAT_SKD', category = null, cluster = null, size = 'standard' }) {
+  async startExam({
+    mode = 'CAT_SKD',
+    category = null,
+    cluster = null,
+    subtopic_group = null,
+    size = 'standard',
+  }) {
     const user = getCurrentUserRecord();
     if (!user) throw new Error('Silakan login terlebih dahulu.');
     const pastAttempts = getUserAttempts(user.id).slice(0, 6);
@@ -256,6 +263,7 @@ export const vercelApi = {
       mode,
       category,
       cluster: resolvedCluster,
+      subtopic_group,
       size,
       seenIds,
       wrongIds,
@@ -268,7 +276,7 @@ export const vercelApi = {
       user_id: user.id,
       mode,
       title: payload.title,
-      category_filter: payload.category_filter ?? category,
+      category_filter: payload.category_filter ?? category ?? subtopic_group,
       status: 'IN_PROGRESS',
       question_ids: payload.question_ids,
       answers: {},

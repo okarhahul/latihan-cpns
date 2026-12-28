@@ -147,3 +147,37 @@ export function detectSkbCluster(formation = '', agency = '') {
 
   return 'HUKUM_KEBIJAKAN';
 }
+
+export const SKD_SUBTOPIC_GROUPS = [
+  // TWK (5)
+  { id: 'TWK_INTEGRITAS', category: 'TWK', group: 'TWK', label: 'TWK — Integritas & Kode Etik', match: /integritas|gratifikasi|konflik|kode etik/i },
+  { id: 'TWK_BELA_NEGARA', category: 'TWK', group: 'TWK', label: 'TWK — Bela Negara', match: /bela negara|ancaman/i },
+  { id: 'TWK_NASIONALISME', category: 'TWK', group: 'TWK', label: 'TWK — Nasionalisme & Sejarah', match: /nasionalisme|sejarah|bpupki|wawasan nusantara/i },
+  { id: 'TWK_PILAR_NEGARA', category: 'TWK', group: 'TWK', label: 'TWK — Pilar Negara (Pancasila, UUD, NKRI, Bhinneka)', match: /pilar|uud|pancasila|bhinneka|nkri|hierarki|ham|politik luar negeri/i },
+  { id: 'TWK_BAHASA', category: 'TWK', group: 'TWK', label: 'TWK — Bahasa Indonesia (EYD V & Penalaran)', match: /bahasa indonesia/i },
+  // TIU (4) — Check TIU_FIGURAL first so "TIU Figural - Analogi Gambar" matches Figural, not Verbal!
+  { id: 'TIU_FIGURAL', category: 'TIU', group: 'TIU', label: 'TIU Figural — Visual & Pola Gambar (SVG)', match: /figural/i },
+  { id: 'TIU_VERBAL', category: 'TIU', group: 'TIU', label: 'TIU Verbal — Silogisme & Analogi', match: /silogisme|analogi/i },
+  { id: 'TIU_ANALITIS', category: 'TIU', group: 'TIU', label: 'TIU Verbal — Penalaran Analitis', match: /analitis/i },
+  { id: 'TIU_NUMERIK', category: 'TIU', group: 'TIU', label: 'TIU Numerik — Deret, Hitung & Cerita', match: /deret|perbandingan|kecepatan|aritmetika|pecahan|statistika|pekerjaan|aljabar|peluang|kombinatorika|skala|persentase/i },
+  // TKP (6)
+  { id: 'TKP_PELAYANAN', category: 'TKP', group: 'TKP', label: 'TKP — Pelayanan Publik', match: /pelayanan publik/i },
+  { id: 'TKP_JEJARING', category: 'TKP', group: 'TKP', label: 'TKP — Jejaring Kerja', match: /jejaring kerja/i },
+  { id: 'TKP_SOSBUD', category: 'TKP', group: 'TKP', label: 'TKP — Sosial Budaya', match: /sosial budaya/i },
+  { id: 'TKP_TIK', category: 'TKP', group: 'TKP', label: 'TKP — Teknologi Informasi & Komunikasi (TIK)', match: /\btik\b/i },
+  { id: 'TKP_PROFESIONAL', category: 'TKP', group: 'TKP', label: 'TKP — Profesionalisme', match: /profesionalisme/i },
+  { id: 'TKP_ANTIRADIKAL', category: 'TKP', group: 'TKP', label: 'TKP — Anti-Radikalisme', match: /radikalisme/i },
+];
+
+export function matchSubtopicGroup(question) {
+  if (!question) return null;
+  if (question.exam_type === 'SKB') return question.category;
+  const sub = String(question.subtopic || '');
+  for (const g of SKD_SUBTOPIC_GROUPS) {
+    if (g.category === question.category && g.match.test(sub)) {
+      return g.id;
+    }
+  }
+  return question.category;
+}
+

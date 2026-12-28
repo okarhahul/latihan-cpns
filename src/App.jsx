@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  BookOpen,
+  LayoutDashboard,
+  Layers,
+  LogOut,
+  ShieldCheck,
+  TrendingUp,
+} from 'lucide-react';
 import { api } from './api.js';
 import AuthView from './components/AuthView.jsx';
 import DashboardView from './components/DashboardView.jsx';
+import SubtopicView from './components/SubtopicView.jsx';
+import ProgressView from './components/ProgressView.jsx';
 import ExamView from './components/ExamView.jsx';
 import ResultView from './components/ResultView.jsx';
 import BankSoalView from './components/BankSoalView.jsx';
@@ -10,7 +19,7 @@ import BankSoalView from './components/BankSoalView.jsx';
 export default function App() {
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [view, setView] = useState('dashboard'); // dashboard | exam | result | bank
+  const [view, setView] = useState('dashboard'); // dashboard | subtopics | progress | exam | result | bank
   const [activeAttemptId, setActiveAttemptId] = useState(null);
 
   useEffect(() => {
@@ -30,10 +39,9 @@ export default function App() {
 
   async function handleRetake(mode, categoryFilter) {
     try {
-      const payload =
-        mode === 'CAT_SKB'
-          ? { mode, cluster: categoryFilter }
-          : { mode, category: categoryFilter };
+      let payload = { mode, category: categoryFilter };
+      if (mode === 'CAT_SKB') payload = { mode, cluster: categoryFilter };
+      else if (mode === 'DRILLING_SUBTOPIC') payload = { mode, subtopic_group: categoryFilter };
       const res = await api.startExam(payload);
       setActiveAttemptId(res.attempt_id);
       setView('exam');
@@ -77,7 +85,21 @@ export default function App() {
                 className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`}
                 onClick={() => setView('dashboard')}
               >
-                <LayoutDashboard size={15} /> Dashboard
+                <LayoutDashboard size={15} /> <span className="nav-label-short">Dashboard</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-btn ${view === 'subtopics' ? 'active' : ''}`}
+                onClick={() => setView('subtopics')}
+              >
+                <Layers size={15} /> <span className="nav-label-short">Subtopik</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-btn ${view === 'progress' ? 'active' : ''}`}
+                onClick={() => setView('progress')}
+              >
+                <TrendingUp size={15} /> <span className="nav-label-short">Progres</span>
               </button>
               {user.role === 'admin' && (
                 <button
@@ -85,7 +107,7 @@ export default function App() {
                   className={`nav-btn ${view === 'bank' ? 'active' : ''}`}
                   onClick={() => setView('bank')}
                 >
-                  <BookOpen size={15} /> Bank Soal (Admin)
+                  <BookOpen size={15} /> <span className="nav-label-short">Bank Soal</span>
                 </button>
               )}
 
@@ -108,6 +130,34 @@ export default function App() {
       {view === 'dashboard' && (
         <DashboardView
           onProfileUpdated={(updatedUser) => setUser(updatedUser)}
+          onNavigateSubtopics={() => setView('subtopics')}
+          onNavigateProgress={() => setView('progress')}
+          onStartExam={(id) => {
+            setActiveAttemptId(id);
+            setView('exam');
+          }}
+          onResumeExam={(id) => {
+            setActiveAttemptId(id);
+            setView('exam');
+          }}
+          onOpenResult={(id) => {
+            setActiveAttemptId(id);
+            setView('result');
+          }}
+        />
+      )}
+
+      {view === 'subtopics' && (
+        <SubtopicView
+          onStartExam={(id) => {
+            setActiveAttemptId(id);
+            setView('exam');
+          }}
+        />
+      )}
+
+      {view === 'progress' && (
+        <ProgressView
           onStartExam={(id) => {
             setActiveAttemptId(id);
             setView('exam');

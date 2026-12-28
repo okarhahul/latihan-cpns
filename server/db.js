@@ -42,6 +42,7 @@ db.exec(`
     category TEXT NOT NULL,
     subtopic TEXT NOT NULL,
     question_text TEXT NOT NULL,
+    visual_svg TEXT,
     options_json TEXT NOT NULL,
     correct_key TEXT NOT NULL,
     explanation TEXT NOT NULL,
@@ -81,10 +82,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 `);
 
-// Safe migration for existing databases created before role column existed
+// Safe migration for existing databases created before role / visual_svg columns existed
 const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
 if (!userCols.includes('role')) {
   db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
+}
+const qCols = db.prepare('PRAGMA table_info(questions)').all().map((c) => c.name);
+if (!qCols.includes('visual_svg')) {
+  db.exec('ALTER TABLE questions ADD COLUMN visual_svg TEXT');
 }
 
 export { dbPath };

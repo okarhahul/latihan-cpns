@@ -26,6 +26,8 @@ export default function DashboardView({
   onOpenResult,
   onResumeExam,
   onProfileUpdated,
+  onNavigateSubtopics,
+  onNavigateProgress,
 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -296,7 +298,7 @@ export default function DashboardView({
               onClick={() => handleStart('CAT_SKD', { size: 'full' })}
               disabled={Boolean(starting)}
             >
-              {starting === 'CAT_SKD:full' ? 'Memuat...' : `Full (${Math.min(110, skdTotal)} Soal)`}
+              {starting === 'CAT_SKD:full' ? 'Memuat...' : 'Full 110 Soal (100 Mnt)'}
             </button>
           </div>
         </div>
@@ -383,6 +385,15 @@ export default function DashboardView({
           <BookOpen size={18} color="var(--navy)" /> Mode Drilling Per Kategori
         </h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {onNavigateSubtopics && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onNavigateSubtopics}
+            >
+              Buka Katalog Subtopik &amp; TIU Figural →
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-outline btn-sm"
@@ -479,9 +490,20 @@ export default function DashboardView({
         </div>
 
         <div className="card">
-          <h3 className="section-title">
-            <History size={18} color="var(--blue)" /> Riwayat Tryout Terakhir
-          </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 }}>
+            <h3 className="section-title" style={{ margin: 0 }}>
+              <History size={18} color="var(--blue)" /> Riwayat Tryout Terakhir
+            </h3>
+            {onNavigateProgress && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={onNavigateProgress}
+              >
+                Grafik Progres →
+              </button>
+            )}
+          </div>
           {recent_attempts.length === 0 ? (
             <p style={{ fontSize: 13.5, color: 'var(--slate-500)', margin: 0 }}>
               Belum ada riwayat ujian. Klik <strong>Tryout Acak SKD</strong> atau{' '}

@@ -1,5 +1,6 @@
 import { SKD_QUESTIONS } from '../server/seed-skd.js';
 import { SKD_EXTRA_QUESTIONS } from '../server/seed-skd-extra.js';
+import { SKD_FIGURAL_AND_TKP_QUESTIONS } from '../server/seed-skd-figural-tkp.js';
 import { SKB_QUESTIONS } from '../server/seed-skb.js';
 import { SKB_EXTRA_QUESTIONS } from '../server/seed-skb-extra.js';
 import { SKB_HUKUM_QUESTIONS } from '../server/seed-skb-hukum.js';
@@ -7,11 +8,17 @@ import { SKB_KEUANGAN_QUESTIONS } from '../server/seed-skb-keuangan.js';
 import { SKB_KESEHATAN_QUESTIONS } from '../server/seed-skb-kesehatan.js';
 import { SKB_PENDIDIKAN_QUESTIONS } from '../server/seed-skb-pendidikan.js';
 import { SKB_LAPANGAN_QUESTIONS } from '../server/seed-skb-lapangan.js';
-import { CATEGORY_LABELS, SKB_CLUSTERS } from '../shared/skbClusters.js';
+import {
+  CATEGORY_LABELS,
+  SKB_CLUSTERS,
+  SKD_SUBTOPIC_GROUPS,
+  matchSubtopicGroup,
+} from '../shared/skbClusters.js';
 
 const ALL_BANK = [
   ...SKD_QUESTIONS,
   ...SKD_EXTRA_QUESTIONS,
+  ...SKD_FIGURAL_AND_TKP_QUESTIONS,
   ...SKB_QUESTIONS,
   ...SKB_EXTRA_QUESTIONS,
   ...SKB_HUKUM_QUESTIONS,
@@ -46,7 +53,12 @@ function stripAnswers(q) {
     subtopic: q.subtopic,
     difficulty: q.difficulty || 'Menengah',
     question_text: q.question_text,
-    options: q.options.map(({ key, text }) => ({ key, text })),
+    visual_svg: q.visual_svg || null,
+    options: q.options.map(({ key, text, svg }) => ({
+      key,
+      text,
+      ...(svg ? { svg } : {}),
+    })),
   };
 }
 
@@ -183,6 +195,7 @@ export default function handler(req, res) {
 
   if (action === 'catalog') {
     const counts = {};
+    const subCounts = {};
     for (const q of ALL_BANK) {
       if (!counts[q.category]) {
         counts[q.category] = {
@@ -193,10 +206,21 @@ export default function handler(req, res) {
         };
       }
       counts[q.category].count += 1;
+      const gId = matchSubtopicGroup(q);
+      subCounts[gId] = (subCounts[gId] || 0) + 1;
     }
+    const subtopicGroups = SKD_SUBTOPIC_GROUPS.map((g) => ({
+      id: g.id,
+      exam_type: 'SKD',
+      category: g.category,
+      group: g.group,
+      label: g.label,
+      count: subCounts[g.id] || 0,
+    })).filter((g) => g.count > 0);
     return res.status(200).json({
       total_questions: ALL_BANK.length,
       counts_by_category: Object.values(counts),
+      subtopic_groups: subtopicGroups,
     });
   }
 
@@ -205,6 +229,7 @@ export default function handler(req, res) {
       mode = 'CAT_SKD',
       category,
       cluster,
+      subtopic_group,
       size = 'standard',
       seenIds = [],
       wrongIds = [],
@@ -214,10 +239,11 @@ export default function handler(req, res) {
     let selected = [];
     let durationSeconds = 45 * 60;
     let title = 'Simulasi CAT BKN — SKD';
-    let resolvedFilter = category || null;
+    let resolvedFilter = category || subtopic_group || null;
 
     if (mode === 'CAT_SKD') {
-      const twk = pickSmart(ALL_BANK, 'TWK', isFull ? 35 : 15, seenSet);
+      // Resmi CAT BKN Full: 30 TWK + 35 TIU + 45 TKP = 110 Soal (100 Menit)
+      const twk = pickSmart(ALL_BANK, 'TWK', isFull ? 30 : 15, seenSet);
       const tiu = pickSmart(ALL_BANK, 'TIU', isFull ? 35 : 15, seenSet);
       const tkp = pickSmart(ALL_BANK, 'TKP', isFull ? 45 : 15, seenSet);
       selected = [...twk, ...tiu, ...tkp];
@@ -228,6 +254,20 @@ export default function handler(req, res) {
       title = isFull
         ? `Simulasi CAT BKN Full — SKD (${selected.length} Soal)`
         : `Tryout Acak CAT BKN — SKD (${selected.length} Soal)`;
+    } else if (mode === 'DRILLING_SUBTOPIC') {
+      const groupMeta = SKD_SUBTOPIC_GROUPS.find((g) => g.id === subtopic_group);
+      if (!groupMeta) {
+        return res.status(400).json({ error: 'Pilih subtopik latihan yang valid.' });
+      }
+      resolvedFilter = groupMeta.id;
+      const matching = ALL_BANK.filter(
+        (q) => q.category === groupMeta.category && matchSubtopicGroup(q) === groupMeta.id
+      );
+      const unseen = shuffle(matching.filter((q) => !seenSet.has(q.id)));
+      const seen = shuffle(matching.filter((q) => seenSet.has(q.id)));
+      selected = [...unseen, ...seen].slice(0, 10);
+      durationSeconds = Math.max(5 * 60, selected.length * 60);
+      title = `Latihan ${groupMeta.label} (${selected.length} Soal)`;
     } else if (mode === 'CAT_SKB') {
       const clusterMeta = SKB_CLUSTERS[cluster] || SKB_CLUSTERS.HUKUM_KEBIJAKAN;
       resolvedFilter = clusterMeta.id;

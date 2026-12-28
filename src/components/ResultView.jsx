@@ -251,6 +251,13 @@ export default function ResultView({ attemptId, onBackDashboard, onRetake }) {
               {q.question_text}
             </div>
 
+            {q.visual_svg && (
+              <div
+                className="figural-prompt"
+                dangerouslySetInnerHTML={{ __html: q.visual_svg }}
+              />
+            )}
+
             {q.options.map((opt) => {
               const isBest = opt.key === q.correct_key;
               const isChosen = opt.key === chosen;
@@ -260,8 +267,15 @@ export default function ResultView({ attemptId, onBackDashboard, onRetake }) {
 
               return (
                 <div className={cls} key={opt.key}>
-                  <div>
-                    <strong>{opt.key}.</strong> {opt.text}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <strong>{opt.key}.</strong>
+                    {opt.svg && (
+                      <div
+                        className="figural-review-svg"
+                        dangerouslySetInnerHTML={{ __html: opt.svg }}
+                      />
+                    )}
+                    <span>{opt.text}</span>
                   </div>
                   <div style={{ flexShrink: 0, display: 'flex', gap: 6, alignItems: 'center' }}>
                     {q.category === 'TKP' ? (

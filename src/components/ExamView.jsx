@@ -286,16 +286,41 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
 
           <div className="question-text">{currentQuestion.question_text}</div>
 
-          <div className="options-list">
+          {currentQuestion.visual_svg && (
+            <div
+              className="figural-prompt"
+              dangerouslySetInnerHTML={{ __html: currentQuestion.visual_svg }}
+            />
+          )}
+
+          <div
+            className={
+              currentQuestion.options.some((o) => o.svg)
+                ? 'options-grid-figural'
+                : 'options-list'
+            }
+          >
             {currentQuestion.options.map((opt) => (
               <button
                 key={opt.key}
                 type="button"
-                className={`option-item ${selectedKey === opt.key ? 'selected' : ''}`}
+                className={`option-item ${opt.svg ? 'figural-option' : ''} ${
+                  selectedKey === opt.key ? 'selected' : ''
+                }`}
                 onClick={() => selectOption(opt.key)}
               >
                 <span className="option-key">{opt.key}</span>
-                <span>{opt.text}</span>
+                {opt.svg ? (
+                  <div className="figural-opt-content">
+                    <div
+                      className="figural-opt-svg"
+                      dangerouslySetInnerHTML={{ __html: opt.svg }}
+                    />
+                    <span className="figural-opt-caption">{opt.text}</span>
+                  </div>
+                ) : (
+                  <span>{opt.text}</span>
+                )}
               </button>
             ))}
           </div>
