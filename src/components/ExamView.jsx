@@ -6,7 +6,9 @@ import {
   ChevronRight,
   Clock,
   Flag,
+  LayoutGrid,
   Send,
+  X,
 } from 'lucide-react';
 import { api } from '../api.js';
 
@@ -29,6 +31,7 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showMobileNav, setShowMobileNav] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -129,10 +132,10 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
     }
   }, [attemptId, currentQuestion, flagged]);
 
-  // Keyboard shortcuts (A-E to answer, Left/Right arrows to navigate)
+  // Keyboard shortcuts on desktop (A-E to answer, Left/Right arrows to navigate)
   useEffect(() => {
     function onKeyDown(e) {
-      if (showConfirm || !currentQuestion) return;
+      if (showConfirm || showMobileNav || !currentQuestion) return;
       const key = e.key.toUpperCase();
       if (['A', 'B', 'C', 'D', 'E'].includes(key)) {
         const exists = currentQuestion.options.some((o) => o.key === key);
@@ -145,7 +148,7 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentIndex, currentQuestion, questions.length, selectOption, showConfirm]);
+  }, [currentIndex, currentQuestion, questions.length, selectOption, showConfirm, showMobileNav]);
 
   if (loading) {
     return (
@@ -173,21 +176,65 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
   const selectedKey = answers[String(currentQuestion.id)] || null;
   const isCurrentFlagged = flagged.includes(currentQuestion.id);
 
+  function jumpToQuestion(idx) {
+    setCurrentIndex(idx);
+    setShowMobileNav(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const renderNumberGrid = () => (
+    <>
+      <div className="num-grid">
+        {questions.map((q, idx) => {
+          const isAns = Boolean(answers[String(q.id)]);
+          const isFlg = flagged.includes(q.id);
+          let cls = 'num-btn';
+          if (isFlg) cls += ' flagged';
+          else if (isAns) cls += ' answered';
+          if (idx === currentIndex) cls += ' current';
+          return (
+            <button
+              key={q.id}
+              type="button"
+              className={cls}
+              onClick={() => jumpToQuestion(idx)}
+              title={`Soal ${idx + 1} (${q.category})`}
+            >
+              {idx + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="legend">
+        <span>
+          <i className="dot" style={{ background: 'var(--emerald)' }} /> Dijawab ({answeredCount})
+        </span>
+        <span>
+          <i className="dot" style={{ background: 'var(--amber)' }} /> Ragu ({flagged.length})
+        </span>
+        <span>
+          <i className="dot" style={{ background: 'var(--slate-300)' }} /> Kosong ({unansweredCount})
+        </span>
+      </div>
+    </>
+  );
+
   return (
     <div>
       {/* Sticky CAT BKN Top Header */}
       <header className="cat-header">
         <div className="cat-header-inner">
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 15 }}>{attempt.title}</div>
-            <div style={{ fontSize: 12, color: '#cbd5e1' }}>
+          <div className="cat-title-block">
+            <div className="cat-title">{attempt.title}</div>
+            <div className="cat-sub">
               Peserta: <strong>{user.name}</strong> · {user.target_agency}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="cat-header-controls">
             <div className={`timer-box mono ${remaining <= 300 ? 'danger' : ''}`}>
-              <Clock size={18} />
+              <Clock size={16} />
               <span>{formatTime(remaining)}</span>
             </div>
             <button
@@ -196,17 +243,32 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
               onClick={() => setShowConfirm(true)}
               disabled={submitting}
             >
-              <Send size={14} /> Selesai Ujian
+              <Send size={14} /> Selesai
             </button>
           </div>
         </div>
       </header>
 
+      {/* Mobile & Tablet Quick Navigation Strip */}
+      <div className="mobile-nav-strip">
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--slate-700)' }}>
+          Soal <span className="mono">{currentIndex + 1}/{questions.length}</span> · Dijawab{' '}
+          <span className="mono" style={{ color: 'var(--emerald)' }}>{answeredCount}</span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={() => setShowMobileNav(true)}
+        >
+          <LayoutGrid size={14} /> Daftar Nomor
+        </button>
+      </div>
+
       {/* Main CAT Layout */}
       <div className="cat-layout">
         <main className="question-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span className="badge badge-blue mono">
                 Soal {currentIndex + 1} / {questions.length}
               </span>
@@ -239,12 +301,12 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
           </div>
 
           <div className="cat-actions">
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="cat-actions-group">
               <button
                 type="button"
                 className="btn btn-outline"
                 disabled={currentIndex === 0}
-                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                onClick={() => jumpToQuestion(Math.max(0, currentIndex - 1))}
               >
                 <ChevronLeft size={16} /> Sebelumnya
               </button>
@@ -253,16 +315,16 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
                 className={`btn ${isCurrentFlagged ? 'btn-amber' : 'btn-outline'}`}
                 onClick={toggleFlag}
               >
-                <Flag size={15} /> {isCurrentFlagged ? 'Batal Ragu-ragu' : 'Ragu-ragu'}
+                <Flag size={15} /> {isCurrentFlagged ? 'Batal Ragu' : 'Ragu-ragu'}
               </button>
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="cat-actions-primary">
               {currentIndex < questions.length - 1 ? (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
+                  onClick={() => jumpToQuestion(Math.min(questions.length - 1, currentIndex + 1))}
                 >
                   Simpan &amp; Lanjutkan <ChevronRight size={16} />
                 </button>
@@ -278,14 +340,14 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
             </div>
           </div>
 
-          <div style={{ marginTop: 14, fontSize: 12, color: 'var(--slate-500)' }}>
+          <div className="keyboard-hint">
             Tip cepat CAT: Tekan tombol keyboard <strong className="mono">A–E</strong> untuk memilih
             jawaban, dan panah <strong className="mono">← / →</strong> untuk berpindah nomor soal.
           </div>
         </main>
 
-        {/* Right Sidebar: CAT BKN Number Navigator */}
-        <aside className="cat-sidebar">
+        {/* Desktop Right Sidebar: CAT BKN Number Navigator */}
+        <aside className="cat-sidebar desktop-only">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: 14.5 }}>Navigasi Nomor Soal</strong>
             <span className="mono" style={{ fontSize: 12.5, color: 'var(--slate-500)' }}>
@@ -293,39 +355,7 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
             </span>
           </div>
 
-          <div className="num-grid">
-            {questions.map((q, idx) => {
-              const isAns = Boolean(answers[String(q.id)]);
-              const isFlg = flagged.includes(q.id);
-              let cls = 'num-btn';
-              if (isFlg) cls += ' flagged';
-              else if (isAns) cls += ' answered';
-              if (idx === currentIndex) cls += ' current';
-              return (
-                <button
-                  key={q.id}
-                  type="button"
-                  className={cls}
-                  onClick={() => setCurrentIndex(idx)}
-                  title={`Soal ${idx + 1} (${q.category})`}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="legend">
-            <span>
-              <i className="dot" style={{ background: 'var(--emerald)' }} /> Dijawab ({answeredCount})
-            </span>
-            <span>
-              <i className="dot" style={{ background: 'var(--amber)' }} /> Ragu ({flagged.length})
-            </span>
-            <span>
-              <i className="dot" style={{ background: 'var(--slate-300)' }} /> Kosong ({unansweredCount})
-            </span>
-          </div>
+          {renderNumberGrid()}
 
           <button
             type="button"
@@ -347,6 +377,47 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
           </button>
         </aside>
       </div>
+
+      {/* Mobile & Tablet Number Navigator Modal */}
+      {showMobileNav && (
+        <div className="modal-backdrop" onClick={() => setShowMobileNav(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <strong style={{ fontSize: 16 }}>Navigasi Nomor Soal ({answeredCount}/{questions.length})</strong>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setShowMobileNav(false)}
+                aria-label="Tutup"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {renderNumberGrid()}
+
+            <div style={{ display: 'grid', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-navy"
+                onClick={() => {
+                  setShowMobileNav(false);
+                  setShowConfirm(true);
+                }}
+              >
+                <Send size={15} /> Kumpulkan &amp; Nilai Ujian
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={onBackDashboard}
+              >
+                Jeda &amp; Kembali ke Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       {showConfirm && (
@@ -378,7 +449,7 @@ export default function ExamView({ attemptId, user, onFinished, onBackDashboard 
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-outline"

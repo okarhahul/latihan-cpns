@@ -23,10 +23,15 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
+html,
 body {
   margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
   color: var(--slate-900);
@@ -45,7 +50,7 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Navbar */
+/* ==================== NAVBAR ==================== */
 .topbar {
   background: var(--navy);
   color: var(--white);
@@ -62,19 +67,21 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   cursor: pointer;
+  min-width: 0;
 }
 
 .brand-icon {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   border-radius: 10px;
   background: linear-gradient(135deg, #2563eb, #0ea5e9);
   display: grid;
@@ -87,32 +94,36 @@ textarea {
   font-weight: 800;
   font-size: 15px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .brand-sub {
   font-size: 12px;
   color: #cbd5e1;
+  white-space: nowrap;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .nav-btn {
   background: transparent;
   border: 1px solid transparent;
   color: #e2e8f0;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   transition: all 0.15s;
+  white-space: nowrap;
 }
 
 .nav-btn:hover {
@@ -128,14 +139,18 @@ textarea {
 .user-pill {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-left: 12px;
+  gap: 8px;
+  padding-left: 10px;
   border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .user-name {
   font-size: 13px;
   font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .container {
@@ -144,19 +159,21 @@ textarea {
   padding: 24px 20px 64px;
 }
 
-/* Cards & Buttons */
+/* ==================== CARDS & BUTTONS ==================== */
 .card {
   background: var(--white);
   border: 1px solid var(--slate-200);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 20px;
+  min-width: 0;
 }
 
 .btn {
   border: none;
   border-radius: 10px;
   padding: 10px 16px;
+  min-height: 42px;
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
@@ -165,6 +182,7 @@ textarea {
   justify-content: center;
   gap: 8px;
   transition: all 0.15s;
+  text-align: center;
 }
 
 .btn:disabled {
@@ -223,10 +241,11 @@ textarea {
 
 .btn-sm {
   padding: 7px 12px;
+  min-height: 36px;
   font-size: 13px;
 }
 
-/* Badges */
+/* ==================== BADGES ==================== */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -235,6 +254,7 @@ textarea {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  max-width: 100%;
 }
 
 .badge-blue {
@@ -258,7 +278,7 @@ textarea {
   color: var(--slate-700);
 }
 
-/* Auth Page */
+/* ==================== AUTH PAGE ==================== */
 .auth-wrapper {
   min-height: 100vh;
   display: grid;
@@ -269,16 +289,16 @@ textarea {
 .auth-hero {
   background: linear-gradient(155deg, #0b1f3a 0%, #153b6e 60%, #1d4ed8 100%);
   color: white;
-  padding: 56px 48px;
+  padding: 52px 44px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
 .auth-hero h1 {
-  font-size: 34px;
-  line-height: 1.2;
-  margin: 20px 0 14px;
+  font-size: 32px;
+  line-height: 1.22;
+  margin: 18px 0 12px;
   letter-spacing: -0.02em;
 }
 
@@ -292,18 +312,19 @@ textarea {
 .hero-points {
   display: grid;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .hero-point {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  padding: 13px 16px;
+  padding: 13px 15px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 .auth-form-panel {
@@ -318,7 +339,7 @@ textarea {
   background: var(--white);
   border: 1px solid var(--slate-200);
   border-radius: 18px;
-  padding: 30px;
+  padding: 28px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
 }
 
@@ -328,13 +349,13 @@ textarea {
   background: var(--slate-100);
   padding: 4px;
   border-radius: 11px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .tab-btn {
   border: none;
   background: transparent;
-  padding: 9px;
+  padding: 10px;
   border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
@@ -365,9 +386,10 @@ textarea {
 .textarea {
   width: 100%;
   padding: 10px 12px;
+  min-height: 42px;
   border: 1px solid var(--slate-300);
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--slate-900);
   background: var(--white);
   outline: none;
@@ -383,11 +405,12 @@ textarea {
 .alert {
   padding: 11px 14px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   margin-bottom: 14px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  line-height: 1.5;
 }
 
 .alert-error {
@@ -402,18 +425,12 @@ textarea {
   border: 1px solid #a7f3d0;
 }
 
-.alert-info {
-  background: var(--blue-soft);
-  color: var(--blue);
-  border: 1px solid #bfdbfe;
-}
-
-/* Dashboard */
+/* ==================== DASHBOARD ==================== */
 .hero-banner {
   background: linear-gradient(135deg, #0f294a 0%, #1d4ed8 100%);
   color: white;
   border-radius: 16px;
-  padding: 24px 28px;
+  padding: 24px 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -421,15 +438,31 @@ textarea {
   margin-bottom: 20px;
 }
 
+.hero-banner-main {
+  min-width: 0;
+  flex: 1;
+}
+
 .hero-banner h2 {
   margin: 0 0 6px;
   font-size: 22px;
+  line-height: 1.25;
 }
 
 .hero-banner p {
   margin: 0;
   color: #dbeafe;
   font-size: 14px;
+  line-height: 1.55;
+}
+
+.hero-bank-stat {
+  text-align: right;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 12px 16px;
 }
 
 .kpi-grid {
@@ -445,11 +478,12 @@ textarea {
   border-radius: 14px;
   padding: 16px 18px;
   box-shadow: var(--shadow);
+  min-width: 0;
 }
 
 .kpi-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--slate-500);
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -465,6 +499,7 @@ textarea {
 .kpi-sub {
   font-size: 12px;
   color: var(--slate-500);
+  line-height: 1.4;
 }
 
 .section-title {
@@ -487,12 +522,13 @@ textarea {
   background: var(--white);
   border: 1px solid var(--slate-200);
   border-radius: 16px;
-  padding: 22px;
+  padding: 20px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
+  min-width: 0;
 }
 
 .mode-card.featured {
@@ -501,8 +537,9 @@ textarea {
 }
 
 .mode-card h3 {
-  margin: 6px 0;
-  font-size: 18px;
+  margin: 8px 0 6px;
+  font-size: 17.5px;
+  line-height: 1.3;
 }
 
 .mode-card p {
@@ -510,6 +547,12 @@ textarea {
   font-size: 13.5px;
   color: var(--slate-500);
   line-height: 1.55;
+}
+
+.mode-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .drilling-grid {
@@ -528,6 +571,7 @@ textarea {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
 }
 
 .drill-card:hover {
@@ -547,6 +591,7 @@ textarea {
 .progress-head {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 5px;
@@ -566,9 +611,11 @@ textarea {
   transition: width 0.3s ease;
 }
 
-/* History table */
+/* History Table */
 .table-wrap {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
@@ -579,19 +626,25 @@ table {
 
 th {
   text-align: left;
-  font-size: 12px;
+  font-size: 11.5px;
   text-transform: uppercase;
   color: var(--slate-500);
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--slate-200);
+  white-space: nowrap;
 }
 
 td {
-  padding: 11px 12px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--slate-100);
+  vertical-align: middle;
 }
 
-/* CAT BKN Exam Room */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ==================== CAT BKN EXAM ROOM ==================== */
 .cat-header {
   background: var(--navy);
   color: white;
@@ -608,18 +661,46 @@ td {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+}
+
+.cat-title-block {
+  min-width: 0;
+  flex: 1;
+}
+
+.cat-title {
+  font-weight: 800;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .timer-box {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 10px;
-  padding: 7px 14px;
+  padding: 7px 13px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 19px;
+  gap: 7px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -632,6 +713,10 @@ td {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.72; }
+}
+
+.mobile-nav-strip {
+  display: none;
 }
 
 .cat-layout {
@@ -650,6 +735,7 @@ td {
   border-radius: 16px;
   padding: 26px;
   box-shadow: var(--shadow);
+  min-width: 0;
 }
 
 .question-text {
@@ -658,6 +744,7 @@ td {
   color: var(--slate-900);
   margin: 16px 0 22px;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .options-list {
@@ -671,15 +758,16 @@ td {
   background: var(--white);
   border: 1.5px solid var(--slate-200);
   border-radius: 12px;
-  padding: 13px 16px;
+  padding: 13px 15px;
   display: flex;
   align-items: flex-start;
-  gap: 13px;
+  gap: 12px;
   cursor: pointer;
   transition: all 0.12s;
   font-size: 14.5px;
   line-height: 1.55;
   color: var(--slate-900);
+  overflow-wrap: anywhere;
 }
 
 .option-item:hover {
@@ -695,6 +783,7 @@ td {
 .option-key {
   min-width: 30px;
   height: 30px;
+  flex-shrink: 0;
   border-radius: 8px;
   background: var(--slate-100);
   color: var(--slate-700);
@@ -719,6 +808,18 @@ td {
   gap: 10px;
 }
 
+.cat-actions-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.keyboard-hint {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--slate-500);
+}
+
 .cat-sidebar {
   background: var(--white);
   border: 1px solid var(--slate-200);
@@ -740,7 +841,7 @@ td {
 }
 
 .num-btn {
-  height: 38px;
+  height: 40px;
   border-radius: 8px;
   border: 1.5px solid var(--slate-200);
   background: var(--slate-100);
@@ -789,7 +890,7 @@ td {
   display: inline-block;
 }
 
-/* Modal */
+/* ==================== MODAL & MOBILE SHEET ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -797,22 +898,24 @@ td {
   display: grid;
   place-items: center;
   z-index: 100;
-  padding: 20px;
+  padding: 16px;
 }
 
 .modal-box {
   background: var(--white);
   border-radius: 16px;
-  max-width: 460px;
+  max-width: 480px;
   width: 100%;
-  padding: 24px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
 
-/* Result & Review */
+/* ==================== RESULT & REVIEW ==================== */
 .result-banner {
   border-radius: 16px;
-  padding: 24px 28px;
+  padding: 24px 26px;
   color: white;
   margin-bottom: 20px;
   display: flex;
@@ -830,6 +933,11 @@ td {
   background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);
 }
 
+.result-score-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+
 .pg-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -843,6 +951,7 @@ td {
   border-radius: 14px;
   padding: 20px;
   margin-bottom: 14px;
+  min-width: 0;
 }
 
 .review-opt {
@@ -851,9 +960,12 @@ td {
   border: 1px solid var(--slate-200);
   margin-bottom: 8px;
   font-size: 14px;
+  line-height: 1.5;
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-wrap: anywhere;
 }
 
 .review-opt.correct {
@@ -875,23 +987,317 @@ td {
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--slate-700);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 960px) {
+/* ==================== BANK SOAL RESPONSIVE CONTROLS ==================== */
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.filter-select {
+  width: 190px;
+}
+
+.filter-search-group {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  gap: 8px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* ==================== TABLET BREAKPOINT (<= 1024px) ==================== */
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+  .cat-layout {
+    grid-template-columns: 1fr 270px;
+    gap: 16px;
+  }
+}
+
+/* ==================== TABLET / SMALL DESKTOP (<= 860px) ==================== */
+@media (max-width: 860px) {
+  /* Auth: show login/register form FIRST on mobile & tablet! */
   .auth-wrapper {
     grid-template-columns: 1fr;
   }
-  .auth-hero {
-    padding: 32px 24px;
+  .auth-form-panel {
+    order: -1;
+    padding: 24px 16px 20px;
   }
-  .kpi-grid,
-  .mode-grid,
-  .two-col,
-  .cat-layout,
+  .auth-hero {
+    padding: 28px 20px 36px;
+  }
+  .auth-hero h1 {
+    font-size: 24px;
+  }
+
+  .mode-grid {
+    grid-template-columns: 1fr;
+  }
+
   .pg-grid {
     grid-template-columns: 1fr;
   }
-  .cat-sidebar {
-    position: static;
+
+  /* Exam room switches to mobile drawer navigation */
+  .cat-layout {
+    grid-template-columns: 1fr;
+    margin-top: 12px;
+    padding: 0 14px 40px;
+  }
+
+  .cat-sidebar.desktop-only {
+    display: none;
+  }
+
+  .mobile-nav-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--white);
+    border-bottom: 1px solid var(--slate-200);
+    padding: 10px 14px;
+    position: sticky;
+    top: 62px;
+    z-index: 40;
+  }
+
+  .keyboard-hint {
+    display: none;
+  }
+
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== SMARTPHONE BREAKPOINT (<= 640px) ==================== */
+@media (max-width: 640px) {
+  .topbar-inner {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-title {
+    font-size: 14px;
+  }
+
+  .brand-sub,
+  .user-name {
+    display: none;
+  }
+
+  .nav-btn {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  .user-pill {
+    padding-left: 6px;
+  }
+
+  .container {
+    padding: 14px 14px 48px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .hero-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .hero-banner h2 {
+    font-size: 19px;
+  }
+
+  .hero-banner p {
+    font-size: 13px;
+  }
+
+  .hero-bank-stat {
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+  }
+
+  .kpi-grid {
+    gap: 10px;
+  }
+
+  .kpi-card {
+    padding: 13px 13px;
+  }
+
+  .kpi-value {
+    font-size: 21px;
+  }
+
+  .kpi-label {
+    font-size: 10.5px;
+  }
+
+  .mode-card {
+    padding: 16px;
+  }
+
+  .mode-actions {
+    flex-direction: column;
+  }
+
+  .mode-actions .btn {
+    width: 100%;
+  }
+
+  .drilling-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .drill-card {
+    padding: 12px;
+  }
+
+  /* Exam Header on Smartphone */
+  .cat-header {
+    padding: 10px 14px;
+  }
+
+  .cat-header-inner {
+    gap: 8px;
+  }
+
+  .cat-title {
+    font-size: 13px;
+  }
+
+  .cat-sub {
+    display: none;
+  }
+
+  .timer-box {
+    padding: 5px 10px;
+    font-size: 14.5px;
+    gap: 5px;
+  }
+
+  .mobile-nav-strip {
+    top: 52px;
+  }
+
+  .question-card {
+    padding: 16px 15px;
+    border-radius: 14px;
+  }
+
+  .question-text {
+    font-size: 15px;
+    line-height: 1.65;
+    margin: 14px 0 18px;
+  }
+
+  .option-item {
+    padding: 12px 12px;
+    font-size: 14px;
+    gap: 10px;
+  }
+
+  .option-key {
+    min-width: 28px;
+    height: 28px;
+    font-size: 12.5px;
+  }
+
+  .cat-actions {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .cat-actions-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cat-actions-primary {
+    width: 100%;
+  }
+
+  .cat-actions-primary .btn {
+    width: 100%;
+  }
+
+  /* Result page on smartphone */
+  .result-banner {
+    padding: 18px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .result-score-box {
+    text-align: left;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .review-card {
+    padding: 15px;
+  }
+
+  .review-opt {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Bank Soal on smartphone */
+  .filter-select {
+    width: 100%;
+  }
+
+  .filter-search-group {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .auth-box {
+    padding: 20px 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .drilling-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -113,7 +113,7 @@ export default function ResultView({ attemptId, onBackDashboard, onRetake }) {
           </div>
         </div>
 
-        <div style={{ textAlign: 'right' }}>
+        <div className="result-score-box">
           <div style={{ fontSize: 12, opacity: 0.85 }}>
             {attempt.mode === 'CAT_SKD' ? 'Skor Proyeksi Skala BKN' : 'Total Skor'}
           </div>

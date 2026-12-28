@@ -107,7 +107,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
   return (
     <div className="container">
       <div className="hero-banner">
-        <div>
+        <div className="hero-banner-main">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
             <span
               className="badge"
@@ -141,13 +141,15 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
             skor kompetitif <strong>400+ / 550</strong> agar aman masuk peringkat 3× formasi.
           </p>
         </div>
-        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontSize: 12, color: '#bfdbfe' }}>Total Bank Soal Aktif</div>
-          <div className="mono" style={{ fontSize: 32, fontWeight: 800 }}>
-            {summary.total_questions}
+        <div className="hero-bank-stat">
+          <div>
+            <div style={{ fontSize: 12, color: '#bfdbfe' }}>Total Bank Soal Aktif</div>
+            <div style={{ fontSize: 12, color: '#dbeafe' }}>
+              {skdTotal} SKD · {skbTotal} SKB TI
+            </div>
           </div>
-          <div style={{ fontSize: 12, color: '#dbeafe' }}>
-            {skdTotal} SKD Umum · {skbTotal} SKB Bidang TI
+          <div className="mono" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>
+            {summary.total_questions}
           </div>
         </div>
       </div>
@@ -248,7 +250,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
               dan evaluasi <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="mode-actions">
             <button
               type="button"
               className="btn btn-primary"
@@ -272,7 +274,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
 
         <div className="mode-card featured">
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <span className="badge badge-emerald">Formasi Teknis · SKB TI</span>
               <span className="badge badge-slate">{skbTotal} Soal Tersedia</span>
             </div>
@@ -284,7 +286,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
               serta <strong>Tata Kelola TI &amp; SPBE</strong>.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="mode-actions">
             <button
               type="button"
               className="btn btn-emerald"
@@ -438,14 +440,14 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
                           })}
                         </div>
                       </td>
-                      <td className="mono" style={{ fontWeight: 700 }}>
+                      <td className="mono nowrap" style={{ fontWeight: 700 }}>
                         {a.status === 'IN_PROGRESS'
                           ? 'Berjalan'
                           : a.mode === 'CAT_SKD'
                           ? `${a.projected_bkn_score}/550`
                           : `${a.total_score}/${a.max_score}`}
                       </td>
-                      <td>
+                      <td className="nowrap">
                         {a.status === 'IN_PROGRESS' ? (
                           <span className="badge badge-amber">Aktif</span>
                         ) : a.passed_pg ? (

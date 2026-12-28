@@ -140,7 +140,7 @@ export default function BankSoalView() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`btn btn-sm ${activeTab === 'browse' ? 'btn-navy' : 'btn-outline'}`}
@@ -170,10 +170,9 @@ export default function BankSoalView() {
 
       {activeTab === 'browse' && (
         <>
-          <div className="card" style={{ marginBottom: 16, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="card filter-bar">
             <select
-              className="select"
-              style={{ width: 150 }}
+              className="select filter-select"
               value={filterType}
               onChange={(e) => {
                 setFilterType(e.target.value);
@@ -186,8 +185,7 @@ export default function BankSoalView() {
             </select>
 
             <select
-              className="select"
-              style={{ width: 250 }}
+              className="select filter-select"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
             >
@@ -201,7 +199,7 @@ export default function BankSoalView() {
               <option value="SPBE_PRANKOM">SKB TI: Tata Kelola TI, SPBE &amp; Satu Data</option>
             </select>
 
-            <div style={{ flex: 1, minWidth: 200, display: 'flex', gap: 8 }}>
+            <div className="filter-search-group">
               <input
                 className="input"
                 placeholder="Cari kata kunci soal atau subtopik..."
@@ -246,7 +244,7 @@ export default function BankSoalView() {
         <div className="card" style={{ maxWidth: 780 }}>
           <h3 className="section-title">Tambah Soal Baru ke Database</h3>
           <form onSubmit={handleCreateManual}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+            <div className="form-grid-3">
               <div className="field">
                 <label>Jenis Ujian</label>
                 <select
