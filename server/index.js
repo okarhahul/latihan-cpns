@@ -15,6 +15,7 @@ import {
   verifyPassword,
 } from './auth.js';
 import { seedDatabase } from './seed.js';
+import { CATEGORY_LABELS, SKB_CLUSTERS, detectSkbCluster } from '../shared/skbClusters.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,16 +26,6 @@ seedDatabase();
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '5mb' }));
-
-const CATEGORY_LABELS = {
-  TWK: 'Tes Wawasan Kebangsaan (TWK)',
-  TIU: 'Tes Intelegensia Umum (TIU)',
-  TKP: 'Tes Karakteristik Pribadi (TKP)',
-  JARINGAN: 'Infrastruktur & Jaringan',
-  DATABASE_DEV: 'Database & Pemrograman',
-  CYBER_SECURITY: 'Keamanan Informasi & UU PDP',
-  SPBE_PRANKOM: 'Tata Kelola TI, SPBE & Satu Data',
-};
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -455,7 +446,7 @@ function pickSmartQuestions(category, limit, seenSet) {
 
 // ==================== EXAMS ====================
 app.post('/api/exams/start', requireAuth, (req, res) => {
-  const { mode = 'CAT_SKD', category, size = 'standard' } = req.body || {};
+  const { mode = 'CAT_SKD', category, cluster, size = 'standard' } = req.body || {};
   const userId = req.user.id;
   const seenSet = getRecentSeenQuestionIds(userId);
   const isFull = size === 'full';
@@ -482,19 +473,27 @@ app.post('/api/exams/start', requireAuth, (req, res) => {
       ? `Simulasi CAT BKN Full — SKD (${questionIds.length} Soal)`
       : `Tryout Acak CAT BKN — SKD (${questionIds.length} Soal)`;
   } else if (mode === 'CAT_SKB') {
-    const perPillar = isFull ? 25 : 9;
-    const jar = pickSmartQuestions('JARINGAN', perPillar, seenSet);
-    const dbDev = pickSmartQuestions('DATABASE_DEV', perPillar, seenSet);
-    const sec = pickSmartQuestions('CYBER_SECURITY', perPillar, seenSet);
-    const gov = pickSmartQuestions('SPBE_PRANKOM', perPillar, seenSet);
-    questionIds = shuffle([...jar, ...dbDev, ...sec, ...gov]);
+    const resolvedClusterId =
+      cluster && SKB_CLUSTERS[cluster]
+        ? cluster
+        : detectSkbCluster(req.user.target_formation, req.user.target_agency);
+    const clusterMeta = SKB_CLUSTERS[resolvedClusterId] || SKB_CLUSTERS.HUKUM_KEBIJAKAN;
+    categoryFilter = clusterMeta.id;
+
+    const cats = clusterMeta.categories;
+    const perCat = isFull ? 50 : cats.length >= 4 ? 9 : 10;
+    const picked = [];
+    for (const catKey of cats) {
+      picked.push(...pickSmartQuestions(catKey, perCat, seenSet));
+    }
+    questionIds = shuffle(picked);
     durationSeconds =
       questionIds.length >= 90
         ? 90 * 60
-        : Math.max(20 * 60, Math.round(questionIds.length * 1.1) * 60);
+        : Math.max(15 * 60, Math.round(questionIds.length * 1.1) * 60);
     title = isFull
-      ? `Simulasi CAT Full — SKB Bidang TI (${questionIds.length} Soal)`
-      : `Tryout Acak CAT — SKB Bidang TI (${questionIds.length} Soal)`;
+      ? `Simulasi CAT Full — SKB ${clusterMeta.shortName} (${questionIds.length} Soal)`
+      : `Tryout Acak CAT — SKB ${clusterMeta.shortName} (${questionIds.length} Soal)`;
   } else if (mode === 'DRILLING') {
     if (!category || !CATEGORY_LABELS[category]) {
       return res.status(400).json({ error: 'Pilih kategori latihan yang valid.' });

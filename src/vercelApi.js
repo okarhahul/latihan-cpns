@@ -1,3 +1,5 @@
+import { detectSkbCluster } from '../shared/skbClusters.js';
+
 const STORAGE_KEYS = {
   users: 'cat_cpns_v1_users',
   session: 'cat_cpns_v1_session',
@@ -235,7 +237,7 @@ export const vercelApi = {
     };
   },
 
-  async startExam({ mode = 'CAT_SKD', category = null, size = 'standard' }) {
+  async startExam({ mode = 'CAT_SKD', category = null, cluster = null, size = 'standard' }) {
     const user = getCurrentUserRecord();
     if (!user) throw new Error('Silakan login terlebih dahulu.');
     const pastAttempts = getUserAttempts(user.id).slice(0, 6);
@@ -244,11 +246,16 @@ export const vercelApi = {
       for (const id of a.question_ids || []) seenIds.push(id);
     }
     const wrongIds = getUserErrorIds(user.id);
+    const resolvedCluster =
+      mode === 'CAT_SKB'
+        ? cluster || detectSkbCluster(user.target_formation, user.target_agency)
+        : null;
 
     const payload = await callEngine({
       action: 'start',
       mode,
       category,
+      cluster: resolvedCluster,
       size,
       seenIds,
       wrongIds,
@@ -261,7 +268,7 @@ export const vercelApi = {
       user_id: user.id,
       mode,
       title: payload.title,
-      category_filter: category,
+      category_filter: payload.category_filter ?? category,
       status: 'IN_PROGRESS',
       question_ids: payload.question_ids,
       answers: {},

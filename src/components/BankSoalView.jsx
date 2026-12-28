@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, PlusCircle, Search, Upload } from 'lucide-react';
 import { api } from '../api.js';
+import { CATEGORY_LABELS } from '../../shared/skbClusters.js';
 
 const SAMPLE_IMPORT_JSON = JSON.stringify(
   [
@@ -26,17 +27,10 @@ const SAMPLE_IMPORT_JSON = JSON.stringify(
 );
 
 const CATEGORIES_BY_TYPE = {
-  SKD: [
-    ['TWK', 'TWK — Wawasan Kebangsaan'],
-    ['TIU', 'TIU — Intelegensia Umum'],
-    ['TKP', 'TKP — Karakteristik Pribadi (Bobot 1–5)'],
-  ],
-  SKB: [
-    ['JARINGAN', 'SKB — Infrastruktur & Jaringan'],
-    ['DATABASE_DEV', 'SKB — Database & Pemrograman'],
-    ['CYBER_SECURITY', 'SKB — Keamanan Informasi & UU PDP'],
-    ['SPBE_PRANKOM', 'SKB TI — Tata Kelola TI, SPBE & Satu Data'],
-  ],
+  SKD: ['TWK', 'TIU', 'TKP'].map((k) => [k, CATEGORY_LABELS[k]]),
+  SKB: Object.keys(CATEGORY_LABELS)
+    .filter((k) => !['TWK', 'TIU', 'TKP'].includes(k))
+    .map((k) => [k, CATEGORY_LABELS[k]]),
 };
 
 export default function BankSoalView() {
@@ -189,14 +183,12 @@ export default function BankSoalView() {
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
             >
-              <option value="">Semua Kategori</option>
-              <option value="TWK">TWK</option>
-              <option value="TIU">TIU</option>
-              <option value="TKP">TKP</option>
-              <option value="JARINGAN">SKB: Infrastruktur &amp; Jaringan</option>
-              <option value="DATABASE_DEV">SKB: Database &amp; Pemrograman</option>
-              <option value="CYBER_SECURITY">SKB: Keamanan Siber &amp; UU PDP</option>
-              <option value="SPBE_PRANKOM">SKB TI: Tata Kelola TI, SPBE &amp; Satu Data</option>
+              <option value="">Semua Kategori ({Object.keys(CATEGORY_LABELS).length})</option>
+              {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
             </select>
 
             <div className="filter-search-group">
@@ -257,7 +249,7 @@ export default function BankSoalView() {
                   }}
                 >
                   <option value="SKD">SKD</option>
-                  <option value="SKB">SKB Bidang TI</option>
+                  <option value="SKB">SKB (Semua Rumpun)</option>
                 </select>
               </div>
               <div className="field">

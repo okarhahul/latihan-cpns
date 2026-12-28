@@ -30,7 +30,11 @@ export default function App() {
 
   async function handleRetake(mode, categoryFilter) {
     try {
-      const res = await api.startExam({ mode, category: categoryFilter });
+      const payload =
+        mode === 'CAT_SKB'
+          ? { mode, cluster: categoryFilter }
+          : { mode, category: categoryFilter };
+      const res = await api.startExam(payload);
       setActiveAttemptId(res.attempt_id);
       setView('exam');
     } catch {

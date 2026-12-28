@@ -5,9 +5,9 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  Cpu,
   Edit3,
   History,
+  Layers,
   Play,
   RotateCcw,
   Target,
@@ -15,12 +15,24 @@ import {
 } from 'lucide-react';
 import { api } from '../api.js';
 import TargetSelectorFields from './TargetSelectorFields.jsx';
+import {
+  SKB_CLUSTERS,
+  SKB_CLUSTER_LIST,
+  detectSkbCluster,
+} from '../../shared/skbClusters.js';
 
-export default function DashboardView({ onStartExam, onOpenResult, onResumeExam, onProfileUpdated }) {
+export default function DashboardView({
+  onStartExam,
+  onOpenResult,
+  onResumeExam,
+  onProfileUpdated,
+}) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState('');
   const [error, setError] = useState('');
+  const [selectedClusterOverride, setSelectedClusterOverride] = useState(null);
+  const [showAllDrilling, setShowAllDrilling] = useState(false);
 
   // Edit target profile modal
   const [editingProfile, setEditingProfile] = useState(false);
@@ -48,11 +60,11 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
     }
   }
 
-  async function handleStart(mode, category = null, size = 'standard') {
+  async function handleStart(mode, { category = null, cluster = null, size = 'standard' } = {}) {
     setError('');
-    setStarting(`${category || mode}:${size}`);
+    setStarting(`${category || cluster || mode}:${size}`);
     try {
-      const res = await api.startExam({ mode, category, size });
+      const res = await api.startExam({ mode, category, cluster, size });
       onStartExam(res.attempt_id);
     } catch (err) {
       setError(err.message);
@@ -72,6 +84,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
         target_formation: formFormation,
       });
       setData((prev) => (prev ? { ...prev, user: res.user } : prev));
+      setSelectedClusterOverride(null); // reset override so it auto-matches new formation
       if (onProfileUpdated) onProfileUpdated(res.user);
       setEditingProfile(false);
     } catch (err) {
@@ -103,7 +116,22 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
   const skdCats = counts_by_category.filter((c) => c.exam_type === 'SKD');
   const skbCats = counts_by_category.filter((c) => c.exam_type === 'SKB');
   const skdTotal = skdCats.reduce((a, b) => a + b.count, 0);
-  const skbTotal = skbCats.reduce((a, b) => a + b.count, 0);
+  const skbAllTotal = skbCats.reduce((a, b) => a + b.count, 0);
+
+  const detectedClusterId = detectSkbCluster(user.target_formation, user.target_agency);
+  const activeClusterId = selectedClusterOverride || detectedClusterId;
+  const activeCluster = SKB_CLUSTERS[activeClusterId] || SKB_CLUSTERS.HUKUM_KEBIJAKAN;
+
+  const activeSkbCats = skbCats.filter((c) => activeCluster.categories.includes(c.category));
+  const activeSkbTotal = activeSkbCats.reduce((a, b) => a + b.count, 0);
+  const standardSkbCount = Math.min(
+    activeSkbTotal,
+    activeCluster.categories.length >= 4 ? 36 : 20
+  );
+
+  const visibleDrillingCats = showAllDrilling
+    ? counts_by_category
+    : [...skdCats, ...activeSkbCats];
 
   return (
     <div className="container">
@@ -138,15 +166,15 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
           </div>
           <h2>Selamat datang, {user.name}!</h2>
           <p>
-            Passing Grade resmi SKD BKN: <strong>TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166</strong>. Kejar
-            skor kompetitif <strong>400+ / 550</strong> agar aman masuk peringkat 3× formasi.
+            Passing Grade resmi SKD BKN: <strong>TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166</strong>. Modul
+            SKB kamu otomatis disesuaikan ke <strong>{activeCluster.name}</strong>.
           </p>
         </div>
         <div className="hero-bank-stat">
           <div>
             <div style={{ fontSize: 12, color: '#bfdbfe' }}>Total Bank Soal Aktif</div>
             <div style={{ fontSize: 12, color: '#dbeafe' }}>
-              {skdTotal} SKD · {skbTotal} SKB TI
+              {skdTotal} SKD · {skbAllTotal} SKB (6 Rumpun)
             </div>
           </div>
           <div className="mono" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>
@@ -178,7 +206,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
                 Ada sesi ujian yang belum diselesaikan: {in_progress.title}
               </div>
               <div style={{ fontSize: 13, color: '#92400e' }}>
-                Jawabanmu tersimpan otomatis di database. Kamu bisa melanjutkannya sekarang.
+                Jawabanmu tersimpan otomatis. Kamu bisa melanjutkannya sekarang.
               </div>
             </div>
           </div>
@@ -240,15 +268,15 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
       <div className="mode-grid">
         <div className="mode-card featured">
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <span className="badge badge-blue">Wajib Semua Formasi · SKD</span>
               <span className="badge badge-slate">{skdTotal} Soal Tersedia</span>
             </div>
             <h3>Simulasi CAT BKN — SKD (TWK · TIU · TKP)</h3>
             <p>
-              Cocok untuk seluruh pelamar CPNS instansi pusat maupun daerah. Soal ditarik acak dari{' '}
-              <strong>{skdTotal} bank soal SKD</strong> (prioritas soal baru), bobot TKP 1–5 asli,
-              dan evaluasi <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
+              Seragam untuk seluruh pelamar CPNS instansi pusat maupun daerah. Soal ditarik acak
+              dari <strong>{skdTotal} bank soal SKD</strong> (prioritas soal baru), bobot TKP 1–5
+              asli, dan evaluasi <strong>Passing Grade resmi (65 / 80 / 166)</strong>.
             </p>
           </div>
           <div className="mode-actions">
@@ -256,7 +284,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
               type="button"
               className="btn btn-primary"
               style={{ flex: 1 }}
-              onClick={() => handleStart('CAT_SKD', null, 'standard')}
+              onClick={() => handleStart('CAT_SKD', { size: 'standard' })}
               disabled={Boolean(starting)}
             >
               <Play size={16} />
@@ -265,7 +293,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
             <button
               type="button"
               className="btn btn-outline"
-              onClick={() => handleStart('CAT_SKD', null, 'full')}
+              onClick={() => handleStart('CAT_SKD', { size: 'full' })}
               disabled={Boolean(starting)}
             >
               {starting === 'CAT_SKD:full' ? 'Memuat...' : `Full (${Math.min(110, skdTotal)} Soal)`}
@@ -276,36 +304,66 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
         <div className="mode-card featured">
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-              <span className="badge badge-emerald">Formasi Teknis · SKB TI</span>
-              <span className="badge badge-slate">{skbTotal} Soal Tersedia</span>
+              <span className="badge badge-emerald">
+                {selectedClusterOverride ? 'Pilihan Rumpun · SKB' : 'Sesuai Formasimu · SKB'}
+              </span>
+              <span className="badge badge-slate">{activeSkbTotal} Soal Tersedia</span>
             </div>
-            <h3>Simulasi CAT — SKB Bidang TI / Pranata Komputer</h3>
-            <p>
-              Khusus pelamar formasi IT/Teknologi Informasi. Ditarik acak dari{' '}
-              <strong>{skbTotal} soal teknis</strong> mencakup <strong>Jaringan</strong>,{' '}
-              <strong>Database &amp; Pemrograman</strong>, <strong>Keamanan Siber &amp; UU PDP</strong>,
-              serta <strong>Tata Kelola TI &amp; SPBE</strong>.
-            </p>
+            <h3>Simulasi CAT — SKB {activeCluster.shortName}</h3>
+            <p>{activeCluster.description}</p>
+
+            <div style={{ marginTop: 12 }}>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: 'var(--slate-500)',
+                  marginBottom: 4,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Rumpun SKB Aktif (bisa ganti cepat):
+              </label>
+              <select
+                className="select"
+                style={{ minHeight: 38, fontSize: 13.5, padding: '6px 10px' }}
+                value={activeClusterId}
+                onChange={(e) => setSelectedClusterOverride(e.target.value)}
+              >
+                {SKB_CLUSTER_LIST.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.id === detectedClusterId ? ' ★ (Rekomendasi Formasimu)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+
           <div className="mode-actions">
             <button
               type="button"
               className="btn btn-emerald"
               style={{ flex: 1 }}
-              onClick={() => handleStart('CAT_SKB', null, 'standard')}
+              onClick={() => handleStart('CAT_SKB', { cluster: activeClusterId, size: 'standard' })}
               disabled={Boolean(starting)}
             >
-              <Cpu size={16} />
-              {starting === 'CAT_SKB:standard' ? 'Mengacak Soal...' : 'Tryout Acak (36 Soal)'}
+              <Layers size={16} />
+              {starting === `${activeClusterId}:standard`
+                ? 'Mengacak Soal...'
+                : `Tryout Acak (${standardSkbCount} Soal)`}
             </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => handleStart('CAT_SKB', null, 'full')}
-              disabled={Boolean(starting)}
-            >
-              {starting === 'CAT_SKB:full' ? 'Memuat...' : `Full (${Math.min(100, skbTotal)} Soal)`}
-            </button>
+            {activeSkbTotal > standardSkbCount && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => handleStart('CAT_SKB', { cluster: activeClusterId, size: 'full' })}
+                disabled={Boolean(starting)}
+              >
+                {starting === `${activeClusterId}:full` ? 'Memuat...' : `Full (${activeSkbTotal} Soal)`}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -324,20 +382,31 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
         <h3 className="section-title" style={{ margin: 0 }}>
           <BookOpen size={18} color="var(--navy)" /> Mode Drilling Per Kategori
         </h3>
-        {summary.error_bank_count > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
-            className="btn btn-amber btn-sm"
-            onClick={() => handleStart('ERROR_REVIEW')}
-            disabled={Boolean(starting)}
+            className="btn btn-outline btn-sm"
+            onClick={() => setShowAllDrilling((v) => !v)}
           >
-            <RotateCcw size={14} /> Latih Ulang {summary.error_bank_count} Soal Error Log
+            {showAllDrilling
+              ? 'Tampilkan Rumpun Saya Saja'
+              : `Lihat Semua Rumpun (${counts_by_category.length})`}
           </button>
-        )}
+          {summary.error_bank_count > 0 && (
+            <button
+              type="button"
+              className="btn btn-amber btn-sm"
+              onClick={() => handleStart('ERROR_REVIEW')}
+              disabled={Boolean(starting)}
+            >
+              <RotateCcw size={14} /> Latih Ulang {summary.error_bank_count} Error Log
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="drilling-grid">
-        {counts_by_category.map((cat) => (
+        {visibleDrillingCats.map((cat) => (
           <div className="drill-card" key={cat.category}>
             <div>
               <div
@@ -349,7 +418,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
                 }}
               >
                 <span className={`badge ${cat.exam_type === 'SKD' ? 'badge-blue' : 'badge-emerald'}`}>
-                  {cat.exam_type === 'SKD' ? 'SKD Umum' : 'SKB TI'}
+                  {cat.exam_type === 'SKD' ? 'SKD Umum' : 'SKB'}
                 </span>
                 <span style={{ fontSize: 12, color: 'var(--slate-500)', fontWeight: 600 }}>
                   {cat.count} soal
@@ -360,11 +429,13 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => handleStart('DRILLING', cat.category, 'standard')}
+              onClick={() => handleStart('DRILLING', { category: cat.category, size: 'standard' })}
               disabled={Boolean(starting)}
             >
               <Play size={13} />{' '}
-              {starting === `${cat.category}:standard` ? 'Mengacak...' : 'Drilling 15 Soal Acak'}
+              {starting === `${cat.category}:standard`
+                ? 'Mengacak...'
+                : `Drilling ${Math.min(15, cat.count)} Soal`}
             </button>
           </div>
         ))}
@@ -413,8 +484,8 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
           </h3>
           {recent_attempts.length === 0 ? (
             <p style={{ fontSize: 13.5, color: 'var(--slate-500)', margin: 0 }}>
-              Belum ada riwayat ujian. Klik <strong>Tryout Acak SKD</strong> di atas untuk mengukur
-              skor awalmu!
+              Belum ada riwayat ujian. Klik <strong>Tryout Acak SKD</strong> atau{' '}
+              <strong>SKB {activeCluster.shortName}</strong> di atas untuk mengukur skor awalmu!
             </p>
           ) : (
             <div className="table-wrap">
@@ -461,7 +532,7 @@ export default function DashboardView({ onStartExam, onOpenResult, onResumeExam,
                           </span>
                         )}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td className="nowrap" style={{ textAlign: 'right' }}>
                         {a.status === 'IN_PROGRESS' ? (
                           <button
                             type="button"

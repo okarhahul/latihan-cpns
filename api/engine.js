@@ -2,22 +2,23 @@ import { SKD_QUESTIONS } from '../server/seed-skd.js';
 import { SKD_EXTRA_QUESTIONS } from '../server/seed-skd-extra.js';
 import { SKB_QUESTIONS } from '../server/seed-skb.js';
 import { SKB_EXTRA_QUESTIONS } from '../server/seed-skb-extra.js';
-
-const CATEGORY_LABELS = {
-  TWK: 'Tes Wawasan Kebangsaan (TWK)',
-  TIU: 'Tes Intelegensia Umum (TIU)',
-  TKP: 'Tes Karakteristik Pribadi (TKP)',
-  JARINGAN: 'Infrastruktur & Jaringan',
-  DATABASE_DEV: 'Database & Pemrograman',
-  CYBER_SECURITY: 'Keamanan Informasi & UU PDP',
-  SPBE_PRANKOM: 'Tata Kelola TI, SPBE & Satu Data',
-};
+import { SKB_HUKUM_QUESTIONS } from '../server/seed-skb-hukum.js';
+import { SKB_KEUANGAN_QUESTIONS } from '../server/seed-skb-keuangan.js';
+import { SKB_KESEHATAN_QUESTIONS } from '../server/seed-skb-kesehatan.js';
+import { SKB_PENDIDIKAN_QUESTIONS } from '../server/seed-skb-pendidikan.js';
+import { SKB_LAPANGAN_QUESTIONS } from '../server/seed-skb-lapangan.js';
+import { CATEGORY_LABELS, SKB_CLUSTERS } from '../shared/skbClusters.js';
 
 const ALL_BANK = [
   ...SKD_QUESTIONS,
   ...SKD_EXTRA_QUESTIONS,
   ...SKB_QUESTIONS,
   ...SKB_EXTRA_QUESTIONS,
+  ...SKB_HUKUM_QUESTIONS,
+  ...SKB_KEUANGAN_QUESTIONS,
+  ...SKB_KESEHATAN_QUESTIONS,
+  ...SKB_PENDIDIKAN_QUESTIONS,
+  ...SKB_LAPANGAN_QUESTIONS,
 ].map((q, idx) => ({
   ...q,
   id: idx + 1,
@@ -200,12 +201,20 @@ export default function handler(req, res) {
   }
 
   if (action === 'start') {
-    const { mode = 'CAT_SKD', category, size = 'standard', seenIds = [], wrongIds = [] } = body;
+    const {
+      mode = 'CAT_SKD',
+      category,
+      cluster,
+      size = 'standard',
+      seenIds = [],
+      wrongIds = [],
+    } = body;
     const seenSet = new Set(seenIds.map(Number));
     const isFull = size === 'full';
     let selected = [];
     let durationSeconds = 45 * 60;
     let title = 'Simulasi CAT BKN — SKD';
+    let resolvedFilter = category || null;
 
     if (mode === 'CAT_SKD') {
       const twk = pickSmart(ALL_BANK, 'TWK', isFull ? 35 : 15, seenSet);
@@ -220,19 +229,22 @@ export default function handler(req, res) {
         ? `Simulasi CAT BKN Full — SKD (${selected.length} Soal)`
         : `Tryout Acak CAT BKN — SKD (${selected.length} Soal)`;
     } else if (mode === 'CAT_SKB') {
-      const perPillar = isFull ? 25 : 9;
-      const jar = pickSmart(ALL_BANK, 'JARINGAN', perPillar, seenSet);
-      const dbDev = pickSmart(ALL_BANK, 'DATABASE_DEV', perPillar, seenSet);
-      const sec = pickSmart(ALL_BANK, 'CYBER_SECURITY', perPillar, seenSet);
-      const gov = pickSmart(ALL_BANK, 'SPBE_PRANKOM', perPillar, seenSet);
-      selected = shuffle([...jar, ...dbDev, ...sec, ...gov]);
+      const clusterMeta = SKB_CLUSTERS[cluster] || SKB_CLUSTERS.HUKUM_KEBIJAKAN;
+      resolvedFilter = clusterMeta.id;
+      const cats = clusterMeta.categories;
+      const perCat = isFull ? 50 : cats.length >= 4 ? 9 : 10;
+      const picked = [];
+      for (const catKey of cats) {
+        picked.push(...pickSmart(ALL_BANK, catKey, perCat, seenSet));
+      }
+      selected = shuffle(picked);
       durationSeconds =
         selected.length >= 90
           ? 90 * 60
-          : Math.max(20 * 60, Math.round(selected.length * 1.1) * 60);
+          : Math.max(15 * 60, Math.round(selected.length * 1.1) * 60);
       title = isFull
-        ? `Simulasi CAT Full — SKB Bidang TI (${selected.length} Soal)`
-        : `Tryout Acak CAT — SKB Bidang TI (${selected.length} Soal)`;
+        ? `Simulasi CAT Full — SKB ${clusterMeta.shortName} (${selected.length} Soal)`
+        : `Tryout Acak CAT — SKB ${clusterMeta.shortName} (${selected.length} Soal)`;
     } else if (mode === 'DRILLING') {
       if (!category || !CATEGORY_LABELS[category]) {
         return res.status(400).json({ error: 'Pilih kategori latihan yang valid.' });
@@ -254,6 +266,7 @@ export default function handler(req, res) {
 
     return res.status(200).json({
       title,
+      category_filter: resolvedFilter,
       duration_seconds: durationSeconds,
       question_ids: selected.map((q) => q.id),
       questions: selected.map(stripAnswers),
