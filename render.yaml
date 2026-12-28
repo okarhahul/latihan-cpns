@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cat-cpns-simulator
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DB_PATH
+        value: /app/data/cpns-cat.db

@@ -1,0 +1,71 @@
+import { db } from './db.js';
+import { hashPassword } from './auth.js';
+import { SKD_QUESTIONS } from './seed-skd.js';
+import { SKD_EXTRA_QUESTIONS } from './seed-skd-extra.js';
+import { SKB_QUESTIONS } from './seed-skb.js';
+import { SKB_EXTRA_QUESTIONS } from './seed-skb-extra.js';
+
+export function seedDatabase() {
+  const allQuestions = [
+    ...SKD_QUESTIONS,
+    ...SKD_EXTRA_QUESTIONS,
+    ...SKB_QUESTIONS,
+    ...SKB_EXTRA_QUESTIONS,
+  ];
+  const insertStmt = db.prepare(`
+    INSERT OR IGNORE INTO questions (
+      code, exam_type, category, subtopic, question_text,
+      options_json, correct_key, explanation, difficulty
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  let inserted = 0;
+  for (const q of allQuestions) {
+    const res = insertStmt.run(
+      q.code,
+      q.exam_type,
+      q.category,
+      q.subtopic,
+      q.question_text,
+      JSON.stringify(q.options),
+      q.correct_key,
+      q.explanation,
+      q.difficulty || 'Menengah'
+    );
+    if (res.changes > 0) inserted += 1;
+  }
+
+  // Ensure general demo user exists for quick testing (role: user)
+  const demoEmail = 'demo@cat-cpns.id';
+  const existingDemo = db.prepare('SELECT id FROM users WHERE email = ?').get(demoEmail);
+  if (!existingDemo) {
+    db.prepare(
+      `INSERT INTO users (name, email, password_hash, target_agency, target_formation, role)
+       VALUES (?, ?, ?, ?, ?, 'user')`
+    ).run(
+      'Peserta Demo CPNS',
+      demoEmail,
+      hashPassword('cpns2026'),
+      'Instansi Pusat / Daerah',
+      'Formasi Umum CPNS'
+    );
+  }
+
+  // Ensure admin account exists for managing Bank Soal (role: admin)
+  const adminEmail = 'admin@cat-cpns.id';
+  const existingAdmin = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
+  if (!existingAdmin) {
+    db.prepare(
+      `INSERT INTO users (name, email, password_hash, target_agency, target_formation, role)
+       VALUES (?, ?, ?, ?, ?, 'admin')`
+    ).run(
+      'Admin Bank Soal',
+      adminEmail,
+      hashPassword('admincpns2026'),
+      'Administrator CAT CPNS',
+      'Pengelola Bank Soal'
+    );
+  }
+
+  return { inserted, totalSeed: allQuestions.length };
+}
