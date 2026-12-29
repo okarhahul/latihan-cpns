@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   LayoutDashboard,
@@ -18,11 +18,77 @@ import ResultView from './components/ResultView.jsx';
 import BankSoalView from './components/BankSoalView.jsx';
 import AdminParticipantsView from './components/AdminParticipantsView.jsx';
 
+function parseRoute(pathname = '/') {
+  const clean = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean === '/dashboard') {
+    return { view: 'dashboard', attemptId: null, isRoot: clean === '/' };
+  }
+  if (clean === '/login') {
+    return { view: 'login', attemptId: null };
+  }
+  if (clean === '/latihan') {
+    return { view: 'subtopics', attemptId: null };
+  }
+  if (clean === '/progres' || clean === '/progress') {
+    return { view: 'progress', attemptId: null };
+  }
+  if (clean === '/admin/peserta' || clean === '/peserta') {
+    return { view: 'participants', attemptId: null };
+  }
+  if (clean === '/admin/bank-soal' || clean === '/bank-soal') {
+    return { view: 'bank', attemptId: null };
+  }
+  const examMatch = clean.match(/^\/ujian\/(\d+)$/);
+  if (examMatch) {
+    return { view: 'exam', attemptId: Number(examMatch[1]) };
+  }
+  const resultMatch = clean.match(/^\/hasil\/(\d+)$/);
+  if (resultMatch) {
+    return { view: 'result', attemptId: Number(resultMatch[1]) };
+  }
+  return { view: 'dashboard', attemptId: null, unknown: true };
+}
+
+function buildPath(view, attemptId = null) {
+  if (view === 'login') return '/login';
+  if (view === 'subtopics') return '/latihan';
+  if (view === 'progress') return '/progres';
+  if (view === 'participants') return '/admin/peserta';
+  if (view === 'bank') return '/admin/bank-soal';
+  if (view === 'exam' && attemptId) return `/ujian/${attemptId}`;
+  if (view === 'result' && attemptId) return `/hasil/${attemptId}`;
+  return '/dashboard';
+}
+
+const PAGE_TITLES = {
+  login: 'Masuk · CAT CPNS Simulator',
+  dashboard: 'Dashboard · CAT CPNS Simulator',
+  subtopics: 'Latihan Subtopik · CAT CPNS Simulator',
+  progress: 'Progres & Riwayat · CAT CPNS Simulator',
+  exam: 'Ruang Ujian CAT · CAT CPNS Simulator',
+  result: 'Hasil & Pembahasan · CAT CPNS Simulator',
+  participants: 'Monitor Peserta · CAT CPNS Simulator',
+  bank: 'Bank Soal Admin · CAT CPNS Simulator',
+};
+
 export default function App() {
+  const initialRoute = parseRoute(window.location.pathname);
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [view, setView] = useState('dashboard'); // dashboard | subtopics | progress | exam | result | bank
-  const [activeAttemptId, setActiveAttemptId] = useState(null);
+  const [view, setView] = useState(
+    initialRoute.view === 'login' ? 'dashboard' : initialRoute.view
+  );
+  const [activeAttemptId, setActiveAttemptId] = useState(initialRoute.attemptId);
+
+  const navigate = useCallback((nextView, nextAttemptId = null, { replace = false } = {}) => {
+    setView(nextView);
+    setActiveAttemptId(nextAttemptId);
+    const targetPath = buildPath(nextView, nextAttemptId);
+    if (window.location.pathname !== targetPath) {
+      window.history[replace ? 'replaceState' : 'pushState']({}, '', targetPath);
+    }
+    window.scrollTo({ top: 0 });
+  }, []);
 
   useEffect(() => {
     api
@@ -32,11 +98,75 @@ export default function App() {
       .finally(() => setCheckingAuth(false));
   }, []);
 
+  // Sync URL after initial auth check and whenever auth state changes
+  useEffect(() => {
+    if (checkingAuth) return;
+    if (!user) {
+      if (window.location.pathname !== '/login') {
+        window.history.replaceState({}, '', '/login');
+      }
+      document.title = PAGE_TITLES.login;
+      return;
+    }
+
+    const parsed = parseRoute(window.location.pathname);
+    const isAdminRoute = parsed.view === 'participants' || parsed.view === 'bank';
+    if (
+      parsed.view === 'login' ||
+      parsed.isRoot ||
+      parsed.unknown ||
+      (isAdminRoute && user.role !== 'admin')
+    ) {
+      navigate('dashboard', null, { replace: true });
+    } else {
+      const canonical = buildPath(parsed.view, parsed.attemptId);
+      setView(parsed.view);
+      setActiveAttemptId(parsed.attemptId);
+      if (window.location.pathname !== canonical) {
+        window.history.replaceState({}, '', canonical);
+      }
+    }
+  }, [checkingAuth, user, navigate]);
+
+  // Keep browser document title synced with active page
+  useEffect(() => {
+    if (checkingAuth) return;
+    if (!user) {
+      document.title = PAGE_TITLES.login;
+    } else {
+      document.title = PAGE_TITLES[view] || PAGE_TITLES.dashboard;
+    }
+  }, [checkingAuth, user, view]);
+
+  // Handle browser Back / Forward buttons
+  useEffect(() => {
+    function handlePopState() {
+      if (!user) {
+        if (window.location.pathname !== '/login') {
+          window.history.replaceState({}, '', '/login');
+        }
+        return;
+      }
+      const parsed = parseRoute(window.location.pathname);
+      const isAdminRoute = parsed.view === 'participants' || parsed.view === 'bank';
+      if (parsed.view === 'login' || parsed.unknown || (isAdminRoute && user.role !== 'admin')) {
+        navigate('dashboard', null, { replace: true });
+        return;
+      }
+      setView(parsed.view);
+      setActiveAttemptId(parsed.attemptId);
+    }
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [user, navigate]);
+
   async function handleLogout() {
     await api.logout().catch(() => {});
     setUser(null);
     setView('dashboard');
     setActiveAttemptId(null);
+    window.history.replaceState({}, '', '/login');
   }
 
   async function handleRetake(mode, categoryFilter) {
@@ -45,10 +175,9 @@ export default function App() {
       if (mode === 'CAT_SKB') payload = { mode, cluster: categoryFilter };
       else if (mode === 'DRILLING_SUBTOPIC') payload = { mode, subtopic_group: categoryFilter };
       const res = await api.startExam(payload);
-      setActiveAttemptId(res.attempt_id);
-      setView('exam');
+      navigate('exam', res.attempt_id);
     } catch {
-      setView('dashboard');
+      navigate('dashboard');
     }
   }
 
@@ -61,7 +190,14 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthView onAuthenticated={(u) => setUser(u)} />;
+    return (
+      <AuthView
+        onAuthenticated={(u) => {
+          setUser(u);
+          navigate('dashboard', null, { replace: true });
+        }}
+      />
+    );
   }
 
   const inExamRoom = view === 'exam' && activeAttemptId;
@@ -71,7 +207,7 @@ export default function App() {
       {!inExamRoom && (
         <nav className="topbar">
           <div className="topbar-inner">
-            <div className="brand" onClick={() => setView('dashboard')}>
+            <div className="brand" onClick={() => navigate('dashboard')}>
               <div className="brand-icon">
                 <ShieldCheck size={20} />
               </div>
@@ -85,21 +221,21 @@ export default function App() {
               <button
                 type="button"
                 className={`nav-btn ${view === 'dashboard' ? 'active' : ''}`}
-                onClick={() => setView('dashboard')}
+                onClick={() => navigate('dashboard')}
               >
                 <LayoutDashboard size={15} /> <span className="nav-label-short">Dashboard</span>
               </button>
               <button
                 type="button"
                 className={`nav-btn ${view === 'subtopics' ? 'active' : ''}`}
-                onClick={() => setView('subtopics')}
+                onClick={() => navigate('subtopics')}
               >
                 <Layers size={15} /> <span className="nav-label-short">Latihan</span>
               </button>
               <button
                 type="button"
                 className={`nav-btn ${view === 'progress' ? 'active' : ''}`}
-                onClick={() => setView('progress')}
+                onClick={() => navigate('progress')}
               >
                 <TrendingUp size={15} /> <span className="nav-label-short">Progres</span>
               </button>
@@ -108,14 +244,14 @@ export default function App() {
                   <button
                     type="button"
                     className={`nav-btn ${view === 'participants' ? 'active' : ''}`}
-                    onClick={() => setView('participants')}
+                    onClick={() => navigate('participants')}
                   >
                     <Users size={15} /> <span className="nav-label-short">Peserta</span>
                   </button>
                   <button
                     type="button"
                     className={`nav-btn ${view === 'bank' ? 'active' : ''}`}
-                    onClick={() => setView('bank')}
+                    onClick={() => navigate('bank')}
                   >
                     <BookOpen size={15} /> <span className="nav-label-short">Bank Soal</span>
                   </button>
@@ -141,46 +277,25 @@ export default function App() {
       {view === 'dashboard' && (
         <DashboardView
           onProfileUpdated={(updatedUser) => setUser(updatedUser)}
-          onNavigateSubtopics={() => setView('subtopics')}
-          onNavigateProgress={() => setView('progress')}
-          onStartExam={(id) => {
-            setActiveAttemptId(id);
-            setView('exam');
-          }}
-          onResumeExam={(id) => {
-            setActiveAttemptId(id);
-            setView('exam');
-          }}
-          onOpenResult={(id) => {
-            setActiveAttemptId(id);
-            setView('result');
-          }}
+          onNavigateSubtopics={() => navigate('subtopics')}
+          onNavigateProgress={() => navigate('progress')}
+          onStartExam={(id) => navigate('exam', id)}
+          onResumeExam={(id) => navigate('exam', id)}
+          onOpenResult={(id) => navigate('result', id)}
         />
       )}
 
       {view === 'subtopics' && (
         <SubtopicView
-          onStartExam={(id) => {
-            setActiveAttemptId(id);
-            setView('exam');
-          }}
+          onStartExam={(id) => navigate('exam', id)}
         />
       )}
 
       {view === 'progress' && (
         <ProgressView
-          onStartExam={(id) => {
-            setActiveAttemptId(id);
-            setView('exam');
-          }}
-          onResumeExam={(id) => {
-            setActiveAttemptId(id);
-            setView('exam');
-          }}
-          onOpenResult={(id) => {
-            setActiveAttemptId(id);
-            setView('result');
-          }}
+          onStartExam={(id) => navigate('exam', id)}
+          onResumeExam={(id) => navigate('exam', id)}
+          onOpenResult={(id) => navigate('result', id)}
         />
       )}
 
@@ -188,18 +303,15 @@ export default function App() {
         <ExamView
           attemptId={activeAttemptId}
           user={user}
-          onFinished={(id) => {
-            setActiveAttemptId(id);
-            setView('result');
-          }}
-          onBackDashboard={() => setView('dashboard')}
+          onFinished={(id) => navigate('result', id, { replace: true })}
+          onBackDashboard={() => navigate('dashboard')}
         />
       )}
 
       {view === 'result' && activeAttemptId && (
         <ResultView
           attemptId={activeAttemptId}
-          onBackDashboard={() => setView('dashboard')}
+          onBackDashboard={() => navigate('dashboard')}
           onRetake={handleRetake}
         />
       )}

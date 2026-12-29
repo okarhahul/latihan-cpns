@@ -42,7 +42,11 @@ create index if not exists idx_cat_attempts_user_key on public.cat_attempts(user
 create index if not exists idx_cat_users_last_seen on public.cat_users(last_seen_at desc);
 
 alter table public.cat_users enable row level security;
-alter table public.cat_attempts enable row level security;`;
+alter table public.cat_attempts enable row level security;
+
+grant usage on schema public to service_role;
+grant all privileges on table public.cat_users, public.cat_attempts to service_role;
+grant usage, select on all sequences in schema public to service_role;`;
 
 function formatDateTime(iso) {
   if (!iso) return '—';

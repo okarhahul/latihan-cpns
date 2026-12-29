@@ -31,3 +31,7 @@ create index if not exists idx_cat_users_last_seen on public.cat_users(last_seen
 -- Kunci akses publik langsung (hanya server Vercel dengan SUPABASE_SERVICE_ROLE_KEY yang bisa baca/tulis)
 alter table public.cat_users enable row level security;
 alter table public.cat_attempts enable row level security;
+
+grant usage on schema public to service_role;
+grant all privileges on table public.cat_users, public.cat_attempts to service_role;
+grant usage, select on all sequences in schema public to service_role;
