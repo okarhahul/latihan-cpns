@@ -6,6 +6,7 @@ import {
   LogOut,
   ShieldCheck,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 import { api } from './api.js';
 import AuthView from './components/AuthView.jsx';
@@ -15,6 +16,7 @@ import ProgressView from './components/ProgressView.jsx';
 import ExamView from './components/ExamView.jsx';
 import ResultView from './components/ResultView.jsx';
 import BankSoalView from './components/BankSoalView.jsx';
+import AdminParticipantsView from './components/AdminParticipantsView.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -102,13 +104,22 @@ export default function App() {
                 <TrendingUp size={15} /> <span className="nav-label-short">Progres</span>
               </button>
               {user.role === 'admin' && (
-                <button
-                  type="button"
-                  className={`nav-btn ${view === 'bank' ? 'active' : ''}`}
-                  onClick={() => setView('bank')}
-                >
-                  <BookOpen size={15} /> <span className="nav-label-short">Bank Soal</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={`nav-btn ${view === 'participants' ? 'active' : ''}`}
+                    onClick={() => setView('participants')}
+                  >
+                    <Users size={15} /> <span className="nav-label-short">Peserta</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-btn ${view === 'bank' ? 'active' : ''}`}
+                    onClick={() => setView('bank')}
+                  >
+                    <BookOpen size={15} /> <span className="nav-label-short">Bank Soal</span>
+                  </button>
+                </>
               )}
 
               <div className="user-pill">
@@ -192,6 +203,8 @@ export default function App() {
           onRetake={handleRetake}
         />
       )}
+
+      {view === 'participants' && user.role === 'admin' && <AdminParticipantsView />}
 
       {view === 'bank' && user.role === 'admin' && <BankSoalView />}
     </div>

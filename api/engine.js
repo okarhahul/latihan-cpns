@@ -16,6 +16,12 @@ import {
   SKD_SUBTOPIC_GROUPS,
   matchSubtopicGroup,
 } from '../shared/skbClusters.js';
+import {
+  fetchSupabaseParticipants,
+  isSupabaseConfigured,
+  recordParticipantAttempt,
+  upsertParticipant,
+} from './supabaseStore.js';
 
 const ALL_BANK = [
   ...SKD_QUESTIONS,
@@ -186,9 +192,14 @@ function scoreQuestions(mode, questions, answers) {
   };
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method === 'GET') {
-    return res.status(200).json({ ok: true, mode: 'vercel', questions: ALL_BANK.length });
+    return res.status(200).json({
+      ok: true,
+      mode: 'vercel',
+      questions: ALL_BANK.length,
+      cloud_tracking: isSupabaseConfigured(),
+    });
   }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -364,6 +375,74 @@ export default function handler(req, res) {
       );
     }
     return res.status(200).json({ questions: list });
+  }
+
+  if (action === 'track_user') {
+    const { profile } = body;
+    if (!profile || String(profile.email || '').toLowerCase() === 'admin@cat-cpns.id') {
+      return res.status(200).json({ ok: true, synced: false });
+    }
+    try {
+      const result = await upsertParticipant(profile);
+      return res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      return res.status(200).json({ ok: true, synced: false, note: err.message });
+    }
+  }
+
+  if (action === 'track_attempt') {
+    const { profile, attempt } = body;
+    if (!profile || !attempt || String(profile.email || '').toLowerCase() === 'admin@cat-cpns.id') {
+      return res.status(200).json({ ok: true, synced: false });
+    }
+    try {
+      const result = await recordParticipantAttempt(profile, attempt);
+      return res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      return res.status(200).json({ ok: true, synced: false, note: err.message });
+    }
+  }
+
+  if (action === 'admin_participants') {
+    const { adminEmail, adminPassword } = body;
+    const expectedPass = process.env.ADMIN_PASSWORD || 'admincpns2026';
+    if (String(adminEmail).toLowerCase() !== 'admin@cat-cpns.id' || adminPassword !== expectedPass) {
+      return res.status(403).json({ error: 'Akses ditolak. Hanya Admin yang dapat melihat daftar peserta.' });
+    }
+    if (!isSupabaseConfigured()) {
+      return res.status(200).json({
+        source: 'unconfigured',
+        configured: false,
+        summary: {
+          total_participants: 0,
+          registered_count: 0,
+          demo_count: 0,
+          active_attempt_users: 0,
+          total_completed_attempts: 0,
+          skd_passed_users: 0,
+        },
+        participants: [],
+      });
+    }
+    try {
+      const data = await fetchSupabaseParticipants();
+      return res.status(200).json(data);
+    } catch (err) {
+      return res.status(200).json({
+        source: 'supabase_error',
+        configured: false,
+        setup_error: err.message,
+        summary: {
+          total_participants: 0,
+          registered_count: 0,
+          demo_count: 0,
+          active_attempt_users: 0,
+          total_completed_attempts: 0,
+          skd_passed_users: 0,
+        },
+        participants: [],
+      });
+    }
   }
 
   return res.status(400).json({ error: 'Action tidak dikenali.' });

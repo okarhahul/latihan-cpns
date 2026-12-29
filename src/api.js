@@ -40,6 +40,7 @@ const serverApi = {
   createQuestion: (body) => request('/api/questions', { method: 'POST', body }),
   importQuestions: (questions) =>
     request('/api/questions/import', { method: 'POST', body: { questions } }),
+  listParticipants: () => request('/api/admin/participants'),
 };
 
 const isVercelMode = import.meta.env.VITE_DEPLOY_TARGET === 'vercel';

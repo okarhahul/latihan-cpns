@@ -5,7 +5,69 @@ const STORAGE_KEYS = {
   session: 'cat_cpns_v1_session',
   attempts: 'cat_cpns_v1_attempts',
   errors: 'cat_cpns_v1_errors',
+  deviceId: 'cat_cpns_v1_device_id',
 };
+
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem(STORAGE_KEYS.deviceId);
+    if (!id) {
+      const rand = Math.random().toString(36).slice(2, 10);
+      id = `dev_${Date.now().toString(36)}_${rand}`;
+      localStorage.setItem(STORAGE_KEYS.deviceId, id);
+    }
+    return id;
+  } catch {
+    return 'dev_unknown';
+  }
+}
+
+function detectDeviceType() {
+  if (typeof navigator === 'undefined') return 'Laptop / Desktop';
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return 'Tablet';
+  if (/Mobi|Android|iPhone|iPod/i.test(ua)) return 'HP / Mobile';
+  return 'Laptop / Desktop';
+}
+
+function buildTrackingProfile(user) {
+  if (!user || user.role === 'admin' || user.email === 'admin@cat-cpns.id') return null;
+  const isDemo = user.email === 'demo@cat-cpns.id';
+  const userKey = isDemo ? `demo:${getDeviceId()}` : `email:${String(user.email).toLowerCase()}`;
+  return {
+    user_key: userKey,
+    name: user.name,
+    email: user.email,
+    is_demo: isDemo,
+    target_agency: user.target_agency,
+    target_formation: user.target_formation,
+    device_type: detectDeviceType(),
+  };
+}
+
+function syncUserToCloud(user) {
+  const profile = buildTrackingProfile(user);
+  if (!profile) return;
+  callEngine({ action: 'track_user', profile }).catch(() => {});
+}
+
+function syncAttemptToCloud(user, attempt) {
+  const profile = buildTrackingProfile(user);
+  if (!profile || !attempt) return;
+  callEngine({
+    action: 'track_attempt',
+    profile,
+    attempt: {
+      mode: attempt.mode,
+      title: attempt.title,
+      total_score: attempt.total_score,
+      max_score: attempt.max_score,
+      projected_bkn_score: attempt.projected_bkn_score,
+      passed_pg: attempt.passed_pg,
+      completed_at: attempt.completed_at,
+    },
+  }).catch(() => {});
+}
 
 function readJson(key, fallback) {
   try {
@@ -125,6 +187,7 @@ export const vercelApi = {
     const found = users.find((u) => u.email === cleanEmail && u.password === String(password));
     if (!found) throw new Error('Email atau password salah.');
     writeJson(STORAGE_KEYS.session, { userId: found.id });
+    syncUserToCloud(found);
     return { user: sanitizeUser(found) };
   },
 
@@ -154,6 +217,7 @@ export const vercelApi = {
     users.push(created);
     writeJson(STORAGE_KEYS.users, users);
     writeJson(STORAGE_KEYS.session, { userId: created.id });
+    syncUserToCloud(created);
     return { user: sanitizeUser(created) };
   },
 
@@ -174,12 +238,14 @@ export const vercelApi = {
       target_formation: String(target_formation || 'Formasi Umum CPNS').trim(),
     };
     writeJson(STORAGE_KEYS.users, users);
+    syncUserToCloud(users[idx]);
     return { user: sanitizeUser(users[idx]) };
   },
 
   async dashboard() {
     const user = getCurrentUserRecord();
     if (!user) throw new Error('Silakan login terlebih dahulu.');
+    syncUserToCloud(user);
     const catalog = await callEngine({ action: 'catalog' });
     const attempts = getUserAttempts(user.id);
     const completed = attempts.filter((a) => a.status === 'COMPLETED');
@@ -395,6 +461,7 @@ export const vercelApi = {
         breakdown: s.breakdown,
       };
       writeJson(STORAGE_KEYS.attempts, all);
+      syncAttemptToCloud(user, all[idx]);
     }
     return { ok: true, attempt_id: Number(id) };
   },
@@ -422,5 +489,99 @@ export const vercelApi = {
     throw new Error(
       'Import soal permanen di versi Vercel dilakukan lewat file seed di GitHub (otomatis ter-deploy ke Vercel saat git push).'
     );
+  },
+
+  async listParticipants() {
+    const user = getCurrentUserRecord();
+    if (!user || user.role !== 'admin') {
+      throw new Error('Akses ditolak. Daftar peserta hanya dapat diakses oleh Admin.');
+    }
+    const cloud = await callEngine({
+      action: 'admin_participants',
+      adminEmail: user.email,
+      adminPassword: user.password,
+    });
+    if (cloud.configured) {
+      return cloud;
+    }
+
+    // Fallback preview: tampilkan user yang tercatat di browser ini saat Supabase belum diset
+    const localUsers = ensureDefaultUsers().filter((u) => u.role !== 'admin');
+    const localAttempts = readJson(STORAGE_KEYS.attempts, []).filter((a) => a.status === 'COMPLETED');
+
+    let registeredCount = 0;
+    let demoCount = 0;
+    let activeAttemptUsers = 0;
+    let totalCompletedAttempts = 0;
+    let skdPassedUsers = 0;
+
+    const participants = localUsers.map((u) => {
+      const list = localAttempts
+        .filter((a) => a.user_id === u.id)
+        .sort((a, b) => new Date(b.completed_at || 0).getTime() - new Date(a.completed_at || 0).getTime());
+      const skdList = list.filter((a) => a.mode === 'CAT_SKD');
+      const skbList = list.filter((a) => a.mode === 'CAT_SKB');
+      const bestSkdProjected = skdList.length
+        ? Math.max(...skdList.map((a) => Number(a.projected_bkn_score) || 0))
+        : null;
+      const bestSkbPct = skbList.length
+        ? Math.max(
+            ...skbList.map((a) =>
+              a.max_score ? Math.round((Number(a.total_score) / Number(a.max_score)) * 100) : 0
+            )
+          )
+        : null;
+      const skdPassedCount = skdList.filter((a) => Boolean(a.passed_pg)).length;
+      const isDemo = u.email === 'demo@cat-cpns.id';
+
+      if (isDemo) demoCount += 1;
+      else registeredCount += 1;
+      if (list.length > 0) activeAttemptUsers += 1;
+      totalCompletedAttempts += list.length;
+      if (skdPassedCount > 0) skdPassedUsers += 1;
+
+      return {
+        user_key: `browser:${u.id}`,
+        name: u.name,
+        email: u.email,
+        is_demo: isDemo,
+        target_agency: u.target_agency || 'Instansi Pusat / Daerah',
+        target_formation: u.target_formation || 'Formasi Umum CPNS',
+        device_type: detectDeviceType(),
+        created_at: u.created_at,
+        last_seen_at: list[0]?.completed_at || u.created_at,
+        total_attempts: list.length,
+        skd_attempts: skdList.length,
+        skb_attempts: skbList.length,
+        skd_passed_count: skdPassedCount,
+        best_skd_projected: bestSkdProjected,
+        best_skb_pct: bestSkbPct,
+        recent_attempts: list.slice(0, 15).map((a) => ({
+          id: a.id,
+          mode: a.mode,
+          title: a.title,
+          total_score: Number(a.total_score) || 0,
+          max_score: Number(a.max_score) || 0,
+          projected_bkn_score: a.projected_bkn_score,
+          passed_pg: Boolean(a.passed_pg),
+          completed_at: a.completed_at,
+        })),
+      };
+    });
+
+    return {
+      source: cloud.source || 'unconfigured',
+      configured: false,
+      setup_error: cloud.setup_error || null,
+      summary: {
+        total_participants: participants.length,
+        registered_count: registeredCount,
+        demo_count: demoCount,
+        active_attempt_users: activeAttemptUsers,
+        total_completed_attempts: totalCompletedAttempts,
+        skd_passed_users: skdPassedUsers,
+      },
+      participants,
+    };
   },
 };

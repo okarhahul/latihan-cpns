@@ -842,6 +842,112 @@ app.post('/api/questions/import', requireAuth, requireAdmin, (req, res) => {
   return res.status(201).json({ imported, errors });
 });
 
+// ==================== MONITOR PESERTA (ADMIN ONLY) ====================
+app.get('/api/admin/participants', requireAuth, requireAdmin, (req, res) => {
+  const userRows = db
+    .prepare(
+      `SELECT id, name, email, role, target_agency, target_formation, created_at
+       FROM users
+       WHERE role != 'admin'
+       ORDER BY id DESC`
+    )
+    .all();
+
+  const attemptRows = db
+    .prepare(
+      `SELECT id, user_id, mode, title, total_score, max_score, projected_bkn_score, passed_pg, completed_at
+       FROM attempts
+       WHERE status = 'COMPLETED'
+       ORDER BY completed_at DESC`
+    )
+    .all();
+
+  const attemptsByUser = new Map();
+  for (const att of attemptRows) {
+    if (!attemptsByUser.has(att.user_id)) attemptsByUser.set(att.user_id, []);
+    attemptsByUser.get(att.user_id).push(att);
+  }
+
+  let registeredCount = 0;
+  let demoCount = 0;
+  let activeAttemptUsers = 0;
+  let totalCompletedAttempts = 0;
+  let skdPassedUsers = 0;
+
+  const participants = userRows.map((u) => {
+    const list = attemptsByUser.get(u.id) || [];
+    const skdList = list.filter((a) => a.mode === 'CAT_SKD');
+    const skbList = list.filter((a) => a.mode === 'CAT_SKB');
+    const bestSkdProjected = skdList.length
+      ? Math.max(...skdList.map((a) => Number(a.projected_bkn_score) || 0))
+      : null;
+    const bestSkbPct = skbList.length
+      ? Math.max(
+          ...skbList.map((a) =>
+            a.max_score ? Math.round((Number(a.total_score) / Number(a.max_score)) * 100) : 0
+          )
+        )
+      : null;
+    const skdPassedCount = skdList.filter((a) => Boolean(a.passed_pg)).length;
+    const isDemo = u.email === 'demo@cat-cpns.id';
+
+    if (isDemo) demoCount += 1;
+    else registeredCount += 1;
+    if (list.length > 0) activeAttemptUsers += 1;
+    totalCompletedAttempts += list.length;
+    if (skdPassedCount > 0) skdPassedUsers += 1;
+
+    return {
+      user_key: `local:${u.id}`,
+      name: u.name,
+      email: u.email,
+      is_demo: isDemo,
+      target_agency: u.target_agency || 'Instansi Pusat / Daerah',
+      target_formation: u.target_formation || 'Formasi Umum CPNS',
+      device_type: 'Server Lokal',
+      created_at: u.created_at,
+      last_seen_at: list[0]?.completed_at || u.created_at,
+      total_attempts: list.length,
+      skd_attempts: skdList.length,
+      skb_attempts: skbList.length,
+      skd_passed_count: skdPassedCount,
+      best_skd_projected: bestSkdProjected,
+      best_skb_pct: bestSkbPct,
+      recent_attempts: list.slice(0, 15).map((a) => ({
+        id: a.id,
+        mode: a.mode,
+        title: a.title,
+        total_score: Number(a.total_score) || 0,
+        max_score: Number(a.max_score) || 0,
+        projected_bkn_score:
+          a.projected_bkn_score !== null && a.projected_bkn_score !== undefined
+            ? Number(a.projected_bkn_score)
+            : null,
+        passed_pg: Boolean(a.passed_pg),
+        completed_at: a.completed_at,
+      })),
+    };
+  });
+
+  participants.sort(
+    (a, b) => new Date(b.last_seen_at || 0).getTime() - new Date(a.last_seen_at || 0).getTime()
+  );
+
+  return res.json({
+    source: 'sqlite',
+    configured: true,
+    summary: {
+      total_participants: participants.length,
+      registered_count: registeredCount,
+      demo_count: demoCount,
+      active_attempt_users: activeAttemptUsers,
+      total_completed_attempts: totalCompletedAttempts,
+      skd_passed_users: skdPassedUsers,
+    },
+    participants,
+  });
+});
+
 // ==================== PRODUCTION STATIC FRONTEND ====================
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
